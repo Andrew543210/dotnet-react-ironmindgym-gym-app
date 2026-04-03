@@ -39,12 +39,14 @@ public class IronMindDbContext(DbContextOptions<IronMindDbContext> options) : Db
         ConfigureReferenceData(modelBuilder);
         ConfigureJournal(modelBuilder);
         ConfigureFriends(modelBuilder);
+        AddChecks(modelBuilder);
     }
 
     private static void ConfigureAthletes(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<User>(user =>
         {
+            // citext has no length of its own, so check constraints hold the limits.
             user.Property(u => u.Email).HasColumnType("citext");
             user.Property(u => u.Username).HasColumnType("citext");
             user.HasIndex(u => u.Email).IsUnique();
@@ -163,4 +165,52 @@ public class IronMindDbContext(DbContextOptions<IronMindDbContext> options) : Db
             comment.HasOne(c => c.WorkoutSession).WithMany().HasForeignKey(c => c.WorkoutSessionId).OnDelete(DeleteBehavior.Cascade);
         });
     }
+
+    // Invariants every row keeps, whoever writes it; the contracts hold the tighter request rules.
+    private static void AddChecks(ModelBuilder modelBuilder)
+    {
+        Checks<User>(modelBuilder, "Users",
+            ("EmailLength", "char_length(\"Email\") <= 120"),
+            ("UsernameLength", "char_length(\"Username\") <= 50"));
+        Checks<Profile>(modelBuilder, "Profiles",
+            ("Age", "\"Age\" >= 0"),
+            ("HeightCm", "\"HeightCm\" > 0"),
+            ("EnergyEquation", "\"EnergyEquation\" IN ('None', 'Male', 'Female')"),
+            ("Language", "\"Language\" IN ('en', 'uk')"),
+            ("Targets", "\"CalorieTarget\" > 0 AND \"ProteinTarget\" > 0 AND \"FatTarget\" > 0 AND \"CarbsTarget\" > 0"));
+        Checks<InitialBenchmarks>(modelBuilder, "InitialBenchmarks",
+            ("Loads", "\"BenchPressKg\" >= 0 AND \"SquatKg\" >= 0 AND \"DeadliftKg\" >= 0"));
+        Checks<WeightLog>(modelBuilder, "WeightLogs", ("ValueKg", "\"ValueKg\" > 0"));
+        Checks<WorkoutPlan>(modelBuilder, "WorkoutPlans", ("WorkoutsPerWeek", "\"WorkoutsPerWeek\" BETWEEN 1 AND 7"));
+        Checks<WorkoutSession>(modelBuilder, "WorkoutSessions",
+            ("DurationMinutes", "\"DurationMinutes\" >= 0"),
+            ("Rating", "\"Rating\" BETWEEN 1 AND 5"));
+        Checks<WorkoutSet>(modelBuilder, "Sets",
+            ("SetNumber", "\"SetNumber\" >= 1"),
+            ("Values", "\"WeightKg\" >= 0 AND \"Reps\" >= 0 AND \"DurationSeconds\" >= 0 AND \"RestSeconds\" >= 0"),
+            ("Intensity", "\"Intensity\" BETWEEN 0 AND 10"));
+        Checks<PerformedExercise>(modelBuilder, "PerformedExercises", ("OrderInWorkout", "\"OrderInWorkout\" >= 1"));
+        Checks<Exercise>(modelBuilder, "Exercises", ("KeyLift", "\"KeyLift\" IN ('BenchPress', 'Squat', 'Deadlift')"));
+        Checks<PersonalRecord>(modelBuilder, "PersonalRecords", ("MaxWeightKg", "\"MaxWeightKg\" > 0"));
+        Checks<ExerciseProgress>(modelBuilder, "ExerciseProgress",
+            ("Values", "\"InitialWeightKg\" >= 0 AND \"InitialReps\" >= 0 AND \"InitialDurationSeconds\" >= 0 AND " +
+                "\"CurrentWeightKg\" >= 0 AND \"CurrentReps\" >= 0 AND \"CurrentDurationSeconds\" >= 0"),
+            ("Intensity", "\"InitialIntensity\" BETWEEN 0 AND 10 AND \"CurrentIntensity\" BETWEEN 0 AND 10"));
+        Checks<DailyNutrition>(modelBuilder, "DailyNutritions",
+            ("Intake", "\"CaloriesKcal\" >= 0 AND \"ProteinG\" >= 0 AND \"FatG\" >= 0 AND \"CarbsG\" >= 0"));
+        Checks<StrengthRank>(modelBuilder, "Ranks", ("MinStrengthCoefficient", "\"MinStrengthCoefficient\" >= 0"));
+        Checks<ResearchItem>(modelBuilder, "ResearchItems", ("SourceUrl", "\"SourceUrl\" LIKE 'https://%'"));
+        Checks<Friendship>(modelBuilder, "Friendships",
+            ("OrderedPair", "\"User1Id\" < \"User2Id\""),
+            ("RequesterInPair", "\"RequestedByUserId\" IN (\"User1Id\", \"User2Id\")"),
+            ("Status", "\"Status\" IN ('Pending', 'Accepted')"));
+    }
+
+    private static void Checks<TEntity>(ModelBuilder modelBuilder, string table, params (string Name, string Sql)[] checks)
+        where TEntity : class =>
+        modelBuilder.Entity<TEntity>().ToTable(builder =>
+        {
+            foreach (var (name, sql) in checks)
+                builder.HasCheckConstraint($"CK_{table}_{name}", sql);
+        });
 }

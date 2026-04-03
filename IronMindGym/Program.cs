@@ -1,3 +1,4 @@
+using IronMindGym.Data;
 using IronMindGym.Hosting;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -5,5 +6,11 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddIronMindServices(builder.Configuration);
 
 var app = builder.Build();
+
+await using (var scope = app.Services.CreateAsyncScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<IronMindDbContext>();
+    await DatabaseMigrations.ApplyAsync(db, app.Lifetime.ApplicationStopping);
+}
 
 await app.RunAsync();

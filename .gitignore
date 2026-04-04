@@ -5,6 +5,7 @@ obj/
 *.user
 *.suo
 TestResults/
+.sonarqube/
 artifacts/
 .env
 .env.*

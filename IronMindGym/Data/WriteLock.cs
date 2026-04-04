@@ -8,9 +8,13 @@ namespace IronMindGym.Data;
 public static class WriteLock
 {
     private const int AthleteScope = 1;
+    private const int SeedScope = 2;
 
     public static Task<IDbContextTransaction> BeginForAthleteAsync(IronMindDbContext db, int userId, CancellationToken cancellationToken) =>
         BeginAsync(db, AthleteScope, [userId], cancellationToken);
+
+    public static Task<IDbContextTransaction> BeginForSeedingAsync(IronMindDbContext db, CancellationToken cancellationToken) =>
+        BeginAsync(db, SeedScope, [0], cancellationToken);
 
     private static async Task<IDbContextTransaction> BeginAsync(IronMindDbContext db, int scope, IEnumerable<int> keys, CancellationToken cancellationToken)
     {

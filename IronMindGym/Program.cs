@@ -1,5 +1,6 @@
 using IronMindGym.Data;
 using IronMindGym.Hosting;
+using IronMindGym.Seed;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -11,6 +12,7 @@ await using (var scope = app.Services.CreateAsyncScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<IronMindDbContext>();
     await DatabaseMigrations.ApplyAsync(db, app.Lifetime.ApplicationStopping);
+    await DataSeeder.SeedAsync(db, app.Lifetime.ApplicationStopping);
 }
 
 await app.RunAsync();

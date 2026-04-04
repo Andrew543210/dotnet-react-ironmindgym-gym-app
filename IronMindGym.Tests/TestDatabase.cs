@@ -1,4 +1,5 @@
 using IronMindGym.Data;
+using IronMindGym.Seed;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Testcontainers.PostgreSql;
@@ -49,6 +50,7 @@ internal static class TestDatabase
         {
             await using var db = new IronMindDbContext(options);
             await DatabaseMigrations.ApplyAsync(db, CancellationToken.None);
+            await DataSeeder.SeedAsync(db, CancellationToken.None);
         }).GetAwaiter().GetResult();
         return server;
     }

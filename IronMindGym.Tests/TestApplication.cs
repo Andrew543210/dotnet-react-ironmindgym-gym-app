@@ -1,0 +1,36 @@
+using IronMindGym.Data;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+
+namespace IronMindGym.Tests;
+
+public sealed class TestApplication : WebApplicationFactory<Program>
+{
+    private readonly string connectionString = TestDatabase.Create();
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        builder.UseEnvironment("Testing");
+        builder.UseSetting("ConnectionStrings:DefaultConnection", connectionString);
+        builder.ConfigureLogging(logging => logging.SetMinimumLevel(LogLevel.Error));
+    }
+
+    public T Query<T>(Func<IronMindDbContext, T> query)
+    {
+        using var scope = Services.CreateScope();
+        return query(scope.ServiceProvider.GetRequiredService<IronMindDbContext>());
+    }
+
+    public int UserId(string username) => Query(db => db.Users.Single(u => u.Username == username).Id);
+
+    public int ExerciseId(string name) => Query(db => db.Exercises.Single(e => e.Name == name).Id);
+
+    protected override void Dispose(bool disposing)
+    {
+        base.Dispose(disposing);
+        if (disposing)
+            TestDatabase.Drop(connectionString);
+    }
+}

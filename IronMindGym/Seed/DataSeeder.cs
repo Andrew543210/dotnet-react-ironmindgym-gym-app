@@ -12,6 +12,7 @@ public static class DataSeeder
         await EnsureSplitTypesAsync(db, cancellationToken);
         await EnsureSetTypesAsync(db, cancellationToken);
         await ExerciseCatalogSeeder.SyncAsync(db, cancellationToken);
+        await EnsureRankLadderAsync(db, cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
     }
@@ -54,6 +55,23 @@ public static class DataSeeder
                 db.SetTypes.Add(setType);
             }
             (setType.Name, setType.NameUk) = (name, nameUk);
+        }
+    }
+
+    // Nothing points at a rank, so a rank left out of the ladder is removed.
+    private static async Task EnsureRankLadderAsync(IronMindDbContext db, CancellationToken cancellationToken)
+    {
+        var existing = await db.Ranks.ToListAsync(cancellationToken);
+        db.Ranks.RemoveRange(existing.Where(stored => !StrengthRanks.Ladder.Any(rank => rank.Name == stored.Name)));
+        foreach (var rank in StrengthRanks.Ladder)
+        {
+            var stored = existing.FirstOrDefault(r => r.Name == rank.Name);
+            if (stored is null)
+            {
+                stored = new StrengthRank { Name = rank.Name };
+                db.Ranks.Add(stored);
+            }
+            (stored.NameUk, stored.MinStrengthCoefficient) = (rank.NameUk, rank.MinStrengthCoefficient);
         }
     }
 }

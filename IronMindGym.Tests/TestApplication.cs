@@ -23,6 +23,12 @@ public sealed class TestApplication : WebApplicationFactory<Program>
         return query(scope.ServiceProvider.GetRequiredService<IronMindDbContext>());
     }
 
+    public async Task ExecuteAsync(Func<IronMindDbContext, Task> action)
+    {
+        await using var scope = Services.CreateAsyncScope();
+        await action(scope.ServiceProvider.GetRequiredService<IronMindDbContext>());
+    }
+
     public int UserId(string username) => Query(db => db.Users.Single(u => u.Username == username).Id);
 
     public int ExerciseId(string name) => Query(db => db.Exercises.Single(e => e.Name == name).Id);

@@ -14,6 +14,7 @@ public static class DataSeeder
         await ExerciseCatalogSeeder.SyncAsync(db, cancellationToken);
         await EnsureRankLadderAsync(db, cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
+        await EnsureResearchFeedAsync(db, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
     }
 
@@ -73,5 +74,24 @@ public static class DataSeeder
             }
             (stored.NameUk, stored.MinStrengthCoefficient) = (rank.NameUk, rank.MinStrengthCoefficient);
         }
+    }
+
+    // Nothing points at a note, so a note left out of the list is removed.
+    private static async Task EnsureResearchFeedAsync(IronMindDbContext db, CancellationToken cancellationToken)
+    {
+        var titles = ReferenceData.ResearchNotes.Select(n => n.Title).ToList();
+        await db.ResearchItems.Where(r => !titles.Contains(r.Title)).ExecuteDeleteAsync(cancellationToken);
+        var existing = await db.ResearchItems.ToDictionaryAsync(r => r.Title, cancellationToken);
+        foreach (var note in ReferenceData.ResearchNotes)
+        {
+            if (!existing.TryGetValue(note.Title, out var item))
+            {
+                item = new ResearchItem { Title = note.Title };
+                db.ResearchItems.Add(item);
+            }
+            (item.ThesisText, item.TitleUk, item.ThesisTextUk) = (note.Summary, note.TitleUk, note.SummaryUk);
+            (item.SourceName, item.SourceUrl, item.PublishedAt) = (note.SourceName, note.SourceUrl, note.PublishedAt);
+        }
+        await db.SaveChangesAsync(cancellationToken);
     }
 }

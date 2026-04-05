@@ -11,6 +11,7 @@ public static class DataSeeder
         await using var transaction = await WriteLock.BeginForSeedingAsync(db, cancellationToken);
         await EnsureSplitTypesAsync(db, cancellationToken);
         await EnsureSetTypesAsync(db, cancellationToken);
+        await ExerciseCatalogSeeder.SyncAsync(db, cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
     }

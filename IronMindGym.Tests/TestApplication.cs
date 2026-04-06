@@ -10,6 +10,8 @@ public sealed class TestApplication : WebApplicationFactory<Program>
 {
     private readonly string connectionString = TestDatabase.Create();
 
+    public TestClock Clock { get; } = new();
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");

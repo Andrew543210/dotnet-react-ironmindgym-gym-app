@@ -1,0 +1,74 @@
+namespace IronMindGym.Services;
+
+public sealed class AthleteCalendar(TimeZoneInfo zone, TimeProvider clock)
+{
+    public TimeZoneInfo Zone { get; } = zone;
+
+    public DateTime UtcNow => clock.UtcNow();
+
+    public DateOnly Today => DayOf(UtcNow);
+
+    public DateTime CurrentWeekStartUtc => WeekStartUtc(UtcNow);
+
+    public string IanaZoneId => TimeZoneInfo.TryConvertWindowsIdToIanaId(Zone.Id, out var iana) ? iana : Zone.Id;
+
+    public static AthleteCalendar InZone(string? timeZoneId, TimeProvider clock) =>
+        new(TryFindZone(timeZoneId, out var zone) ? zone : TimeZoneInfo.Utc, clock);
+
+    public static bool TryFindZone(string? timeZoneId, out TimeZoneInfo zone)
+    {
+        var known = !string.IsNullOrWhiteSpace(timeZoneId) && timeZoneId.Length <= 64;
+        if (known && TimeZoneInfo.TryFindSystemTimeZoneById(timeZoneId!, out var found))
+        {
+            zone = found;
+            return true;
+        }
+        zone = TimeZoneInfo.Utc;
+        return false;
+    }
+
+    public DateTime ToLocal(DateTime utc) =>
+        TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), Zone);
+
+    public DateOnly DayOf(DateTime utc) => DateOnly.FromDateTime(ToLocal(utc));
+
+    public DateTime StartOfDayUtc(DateOnly day)
+    {
+        var start = day.ToDateTime(TimeOnly.MinValue, DateTimeKind.Unspecified);
+        // A daylight-saving jump can skip local midnight; the day then starts at the next valid hour.
+        while (Zone.IsInvalidTime(start))
+            start = start.AddHours(1);
+        return TimeZoneInfo.ConvertTimeToUtc(start, Zone);
+    }
+
+    public DateTime WeekStartUtc(DateTime utc) => StartOfDayUtc(WeekStart(DayOf(utc)));
+
+    public static DateOnly WeekStart(DateOnly day) => day.AddDays(-(((int)day.DayOfWeek + 6) % 7));
+
+    public static int LongestStreak(IEnumerable<DateOnly> days)
+    {
+        var ordered = days.Distinct().Order().ToList();
+        int longest = 0, current = 0;
+        for (var i = 0; i < ordered.Count; i++)
+        {
+            current = i > 0 && ordered[i] == ordered[i - 1].AddDays(1) ? current + 1 : 1;
+            longest = Math.Max(longest, current);
+        }
+        return longest;
+    }
+}
+
+// Reads each athlete's time zone once per request; Forget drops it after the athlete picks another zone.
+public sealed class AthleteCalendars(TimeProvider clock)
+{
+    private readonly Dictionary<int, AthleteCalendar> calendars = [];
+
+    public AthleteCalendar InZone(string? timeZoneId) => AthleteCalendar.InZone(timeZoneId, clock);
+
+    public void Forget(int userId) => calendars.Remove(userId);
+}
+
+public static class Clock
+{
+    public static DateTime UtcNow(this TimeProvider clock) => clock.GetUtcNow().UtcDateTime;
+}

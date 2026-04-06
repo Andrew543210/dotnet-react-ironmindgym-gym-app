@@ -24,6 +24,13 @@ public static class ServiceSetup
             configuration.GetConnectionString("DefaultConnection") ?? throw new InvalidOperationException(
                 "Set ConnectionStrings:DefaultConnection to a PostgreSQL database. See README for the local Docker database."),
             npgsql => npgsql.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)));
+        services.AddJournalServices();
         return services;
+    }
+
+    private static void AddJournalServices(this IServiceCollection services)
+    {
+        services.AddSingleton(TimeProvider.System);
+        services.AddScoped<AthleteCalendars>();
     }
 }

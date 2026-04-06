@@ -21,6 +21,10 @@ dotnet_diagnostic.IDE0011.severity = warning
 dotnet_diagnostic.IDE0090.severity = warning
 dotnet_diagnostic.IDE0161.severity = warning
 
+[IronMindGym/Api/*.cs]
+# A catch-all route answers every address in the same way, so its handler does not read the path.
+dotnet_diagnostic.ASP0018.severity = none
+
 [IronMindGym.Tests/**.cs]
 # The tests are short and stop with the run, so they do not pass its cancellation token on.
 dotnet_diagnostic.xUnit1051.severity = none

@@ -17,6 +17,12 @@ public sealed class TestApplication : WebApplicationFactory<Program>
         builder.ConfigureLogging(logging => logging.SetMinimumLevel(LogLevel.Error));
     }
 
+    public HttpClient Browser() => CreateClient(new WebApplicationFactoryClientOptions
+    {
+        BaseAddress = new Uri("https://localhost"),
+        AllowAutoRedirect = false
+    });
+
     public T Query<T>(Func<IronMindDbContext, T> query)
     {
         using var scope = Services.CreateScope();

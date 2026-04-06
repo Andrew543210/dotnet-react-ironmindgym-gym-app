@@ -1,6 +1,9 @@
+using System.Globalization;
+using IronMindGym.Api;
 using IronMindGym.Data;
 using IronMindGym.Hosting;
 using IronMindGym.Seed;
+using Microsoft.AspNetCore.Localization;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -15,4 +18,15 @@ await using (var scope = app.Services.CreateAsyncScope())
     await DataSeeder.SeedAsync(db, app.Lifetime.ApplicationStopping);
 }
 
+// Before the exception handler, which words a refusal in the language of the request.
+app.UseRequestLocalization(new RequestLocalizationOptions
+{
+    DefaultRequestCulture = new RequestCulture("en-US", "en"),
+    SupportedCultures = [new CultureInfo("en-US")],
+    SupportedUICultures = [new CultureInfo("en"), new CultureInfo("uk")],
+    RequestCultureProviders = [new AcceptLanguageHeaderRequestCultureProvider()]
+});
+app.UseExceptionHandler();
+
+app.MapApi();
 await app.RunAsync();

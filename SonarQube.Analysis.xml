@@ -7,4 +7,13 @@
   <Property Name="sonar.exclusions">**/Migrations/**,**/TestResults/**,**/*lock.json</Property>
 
   <Property Name="sonar.cs.cobertura.reportsPaths">TestResults/**/coverage.cobertura.xml</Property>
+
+  <!-- Rules that do not fit this project. -->
+  <Property Name="sonar.issue.ignore.multicriteria">awaits,dates</Property>
+  <!-- A test waits for one short query at a time, so a blocking call holds up nobody. -->
+  <Property Name="sonar.issue.ignore.multicriteria.awaits.ruleKey">csharpsquid:S6966</Property>
+  <Property Name="sonar.issue.ignore.multicriteria.awaits.resourceKey">IronMindGym.Tests/**</Property>
+  <!-- An expected date is compared by its value, for which the kind does not matter. -->
+  <Property Name="sonar.issue.ignore.multicriteria.dates.ruleKey">csharpsquid:S6562</Property>
+  <Property Name="sonar.issue.ignore.multicriteria.dates.resourceKey">IronMindGym.Tests/**</Property>
 </SonarQubeAnalysisProperties>

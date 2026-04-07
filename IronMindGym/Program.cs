@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Localization;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddIronMindServices(builder.Configuration);
+builder.Services.AddSessionSecurity(builder.Environment);
 
 var app = builder.Build();
 
@@ -28,5 +29,7 @@ app.UseRequestLocalization(new RequestLocalizationOptions
 });
 app.UseExceptionHandler();
 
+app.UseCookiePolicy();
+app.UseCsrfProtection();
 app.MapApi();
 await app.RunAsync();

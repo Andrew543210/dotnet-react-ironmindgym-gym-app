@@ -7,6 +7,7 @@ public static class Endpoints
     public static void MapApi(this WebApplication app)
     {
         var api = app.MapGroup("/api");
+        api.MapSession();
         api.MapFallback("/{**path}", NotFound () => TypedResults.NotFound()).AllowAnonymous();
     }
 }

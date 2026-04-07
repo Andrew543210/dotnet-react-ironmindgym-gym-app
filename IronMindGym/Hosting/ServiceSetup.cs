@@ -33,4 +33,19 @@ public static class ServiceSetup
         services.AddSingleton(TimeProvider.System);
         services.AddScoped<AthleteCalendars>();
     }
+
+    public static IServiceCollection AddSessionSecurity(this IServiceCollection services, IWebHostEnvironment environment)
+    {
+        // Development may run over plain HTTP, where a browser refuses secure cookies and the prefix that ties them to this one host.
+        // A policy sets the rule, because antiforgery options that require secure cookies refuse even http://localhost.
+        var (prefix, securePolicy) = environment.IsDevelopment()
+            ? ("", CookieSecurePolicy.SameAsRequest) : ("__Host-", CookieSecurePolicy.Always);
+        services.AddCookiePolicy(options => options.Secure = securePolicy);
+        services.AddAntiforgery(options =>
+        {
+            options.HeaderName = CsrfProtection.HeaderName;
+            options.Cookie.Name = $"{prefix}ironmind-csrf";
+        });
+        return services;
+    }
 }

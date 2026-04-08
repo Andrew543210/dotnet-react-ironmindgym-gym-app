@@ -1,11 +1,48 @@
 using IronMindGym.Contracts;
 using IronMindGym.Data;
+using IronMindGym.Localization;
+using IronMindGym.Models;
 using Microsoft.EntityFrameworkCore;
 
 namespace IronMindGym.Services;
 
-public sealed class AccountService(IronMindDbContext db, AthleteCalendars calendars)
+public sealed class AccountService(IronMindDbContext db, AthleteCalendars calendars, TimeProvider clock)
 {
+    public async Task<User> RegisterAsync(RegisterRequest request, CancellationToken cancellationToken)
+    {
+        var email = request.Email.Trim();
+        var username = request.Username.Trim();
+        if (await db.Users.AnyAsync(u => u.Email == email, cancellationToken))
+            throw new DomainValidationException("A user with this email already exists.", nameof(request.Email));
+        if (await db.Users.AnyAsync(u => u.Username == username, cancellationToken))
+            throw new DomainValidationException("This username is already taken.", nameof(request.Username));
+
+        var user = new User
+        {
+            Username = username,
+            Email = email,
+            PasswordHash = PasswordHashUtility.Hash(request.Password),
+            CreatedAt = clock.UtcNow(),
+            Profile = new Profile
+            {
+                Age = request.Age!.Value,
+                TimeZone = AthleteCalendar.TryFindZone(request.TimeZone, out _) ? request.TimeZone : null,
+                Language = Localized.IsUkrainian ? Language.Ukrainian : Language.English
+            }
+        };
+        db.Users.Add(user);
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException ex) when (DbErrors.IsUniqueViolation(ex))
+        {
+            // A parallel registration took the email or username between the checks above and the insert.
+            throw new DomainValidationException("Email or username is already registered.");
+        }
+        return user;
+    }
+
     public async Task<SessionResponse> DescribeAsync(int userId, CancellationToken cancellationToken)
     {
         var user = await db.Users.AsNoTracking().Where(u => u.Id == userId)

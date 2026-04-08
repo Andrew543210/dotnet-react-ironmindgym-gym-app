@@ -1,4 +1,5 @@
 using System.Net;
+using IronMindGym.Contracts;
 
 namespace IronMindGym.Tests.Api;
 
@@ -11,6 +12,71 @@ public class SessionApiTests
         using var api = app.Api();
 
         Assert.Equal(HttpStatusCode.NoContent, (await api.Http.GetAsync("/api/session")).StatusCode);
+    }
+
+    [Fact]
+    public async Task RegistrationSignsInAndUsesTheAthletesCalendar()
+    {
+        using var app = new TestApplication();
+        // Late on the day Kyiv moved to summer time, it is already the next day there.
+        app.Clock.Set(new DateTimeOffset(2026, 3, 29, 21, 30, 0, TimeSpan.Zero));
+        using var api = app.Api();
+
+        await api.Register(timeZone: "Europe/Kyiv");
+
+        var session = await api.Get<SessionResponse>("/api/session");
+        Assert.Equal("athlete", session.Username);
+        Assert.Equal("Europe/Kyiv", session.TimeZone);
+        Assert.False(session.SetupComplete);
+    }
+
+    [Fact]
+    public async Task CaseVariantsOfAnEmailCannotRegisterTwice()
+    {
+        using var app = new TestApplication();
+        using var api = app.Api();
+        await api.Register();
+
+        using var other = app.Api();
+        var response = await other.Post("/api/session/register", new
+        {
+            username = "another",
+            email = "ATHLETE@EXAMPLE.COM",
+            age = 24,
+            password = ApiClient.Password,
+            confirmPassword = ApiClient.Password
+        });
+
+        Assert.Contains("A user with this email already exists.", await ApiClient.Errors(response));
+        Assert.Equal("athlete@example.com", app.Query(db => db.Users.Single().Email));
+    }
+
+    [Fact]
+    public async Task TheSessionAndCsrfCookiesStayOnThisHostAndOutOfScripts()
+    {
+        using var app = new TestApplication();
+        using var api = app.Api();
+
+        var csrf = Assert.Single((await api.Http.GetAsync("/api/session/csrf")).Headers.GetValues("Set-Cookie"));
+        var registered = await api.Post("/api/session/register", new
+        {
+            username = "athlete",
+            email = "athlete@example.com",
+            age = 24,
+            password = ApiClient.Password,
+            confirmPassword = ApiClient.Password
+        });
+        var session = Assert.Single(registered.Headers.GetValues("Set-Cookie"), cookie => cookie.StartsWith("__Host-ironmind=", StringComparison.Ordinal));
+
+        Assert.StartsWith("__Host-ironmind-csrf=", csrf, StringComparison.Ordinal);
+        foreach (var cookie in new[] { csrf, session })
+        {
+            Assert.Contains("; path=/;", cookie, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("; secure", cookie, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("; httponly", cookie, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("; samesite=", cookie, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("domain=", cookie, StringComparison.OrdinalIgnoreCase);
+        }
     }
 
     [Fact]

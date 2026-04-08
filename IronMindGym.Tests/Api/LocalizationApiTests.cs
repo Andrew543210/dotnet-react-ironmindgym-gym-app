@@ -1,4 +1,8 @@
+using System.ComponentModel.DataAnnotations;
+using System.Reflection;
 using System.Text.RegularExpressions;
+using IronMindGym.Contracts;
+using IronMindGym.Localization;
 
 namespace IronMindGym.Tests.Api;
 
@@ -32,5 +36,21 @@ public partial class LocalizationApiTests
         AllTranslated(research, e => e.Title, e => e.TitleUk, "Research titles");
         AllTranslated(research, e => e.Title, e => e.ThesisTextUk, "Research summaries");
         Assert.Empty(exercises.GroupBy(e => e.NameUk).Where(g => g.Count() > 1).Select(g => g.Key));
+    }
+
+    [Fact]
+    public void EveryValidationRuleOfTheApiHasAMessageWithAUkrainianTranslation()
+    {
+        var rules = typeof(SessionResponse).Assembly.GetTypes()
+            .Where(t => t.Namespace == typeof(SessionResponse).Namespace)
+            .SelectMany(t => t.GetProperties().Select(p => (Member: $"{t.Name}.{p.Name}", Attributes: p.GetCustomAttributes<ValidationAttribute>(true)))
+                .Concat(t.GetConstructors().SelectMany(c => c.GetParameters())
+                    .Select(p => (Member: $"{t.Name}({p.Name})", Attributes: p.GetCustomAttributes<ValidationAttribute>(true)))))
+            .SelectMany(m => m.Attributes.Select(a => (m.Member, a.ErrorMessage)))
+            .ToList();
+
+        Assert.NotEmpty(rules);
+        var missing = rules.Where(r => r.ErrorMessage is null || !ServerMessages.English.Contains(r.ErrorMessage)).Select(r => r.Member).Distinct().ToList();
+        Assert.True(missing.Count == 0, $"Rules without a translated message: {string.Join(", ", missing)}");
     }
 }

@@ -26,6 +26,8 @@ public sealed class ApiClient(HttpClient http) : IDisposable
         return (await response.Content.ReadFromJsonAsync<T>(Json))!;
     }
 
+    public Task<HttpResponseMessage> Post(string url, object? body = null) => Send(HttpMethod.Post, url, body);
+
     public async Task<HttpResponseMessage> Send(HttpMethod method, string url, object? body)
     {
         csrf ??= (await Get<JsonElement>("/api/session/csrf")).GetProperty("token").GetString();
@@ -37,6 +39,20 @@ public sealed class ApiClient(HttpClient http) : IDisposable
         if (url.StartsWith("/api/session/", StringComparison.Ordinal))
             csrf = null;
         return response;
+    }
+
+    public async Task Register(string username = "athlete", string? timeZone = null)
+    {
+        var response = await Post("/api/session/register", new
+        {
+            username,
+            email = $"{username}@example.com",
+            age = 24,
+            password = Password,
+            confirmPassword = Password,
+            timeZone
+        });
+        await Ok(response);
     }
 
     public static async Task Ok(HttpResponseMessage response)

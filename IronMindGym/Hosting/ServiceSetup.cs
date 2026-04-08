@@ -1,6 +1,8 @@
 using System.Text.Json.Serialization;
 using IronMindGym.Data;
 using IronMindGym.Localization;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 
 namespace IronMindGym.Hosting;
@@ -32,6 +34,7 @@ public static class ServiceSetup
     {
         services.AddSingleton(TimeProvider.System);
         services.AddScoped<AthleteCalendars>();
+        services.AddScoped<AccountService>();
     }
 
     public static IServiceCollection AddSessionSecurity(this IServiceCollection services, IWebHostEnvironment environment)
@@ -46,6 +49,19 @@ public static class ServiceSetup
             options.HeaderName = CsrfProtection.HeaderName;
             options.Cookie.Name = $"{prefix}ironmind-csrf";
         });
+        services.AddAuthorizationBuilder()
+            .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
+        services.AddScoped<SessionCookieEvents>();
+        services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+            .AddCookie(options =>
+            {
+                options.ExpireTimeSpan = TimeSpan.FromDays(30);
+                options.SlidingExpiration = true;
+                options.Cookie.Name = $"{prefix}ironmind";
+                options.Cookie.HttpOnly = true;
+                options.Cookie.SameSite = SameSiteMode.Lax;
+                options.EventsType = typeof(SessionCookieEvents);
+            });
         return services;
     }
 }

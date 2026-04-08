@@ -1,4 +1,5 @@
 using IronMindGym.Data;
+using IronMindGym.Tests.Api;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
@@ -24,6 +25,8 @@ public sealed class TestApplication : WebApplicationFactory<Program>
         BaseAddress = new Uri("https://localhost"),
         AllowAutoRedirect = false
     });
+
+    public ApiClient Api() => new(Browser());
 
     public T Query<T>(Func<IronMindDbContext, T> query)
     {

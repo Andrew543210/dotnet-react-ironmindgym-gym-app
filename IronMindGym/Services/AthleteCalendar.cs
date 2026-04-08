@@ -1,3 +1,6 @@
+using IronMindGym.Data;
+using Microsoft.EntityFrameworkCore;
+
 namespace IronMindGym.Services;
 
 public sealed class AthleteCalendar(TimeZoneInfo zone, TimeProvider clock)
@@ -59,9 +62,19 @@ public sealed class AthleteCalendar(TimeZoneInfo zone, TimeProvider clock)
 }
 
 // Reads each athlete's time zone once per request; Forget drops it after the athlete picks another zone.
-public sealed class AthleteCalendars(TimeProvider clock)
+public sealed class AthleteCalendars(IronMindDbContext db, TimeProvider clock)
 {
     private readonly Dictionary<int, AthleteCalendar> calendars = [];
+
+    public async Task<AthleteCalendar> ForAsync(int userId, CancellationToken cancellationToken)
+    {
+        if (!calendars.TryGetValue(userId, out var calendar))
+        {
+            var zone = await db.Profiles.AsNoTracking().Where(p => p.UserId == userId).Select(p => p.TimeZone).FirstOrDefaultAsync(cancellationToken);
+            calendars[userId] = calendar = AthleteCalendar.InZone(zone, clock);
+        }
+        return calendar;
+    }
 
     public AthleteCalendar InZone(string? timeZoneId) => AthleteCalendar.InZone(timeZoneId, clock);
 

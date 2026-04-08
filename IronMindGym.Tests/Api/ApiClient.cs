@@ -1,0 +1,60 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using IronMindGym.Hosting;
+
+namespace IronMindGym.Tests.Api;
+
+public sealed class ApiClient(HttpClient http) : IDisposable
+{
+    public const string Password = "TrainingPassword123!";
+
+    public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
+    {
+        Converters = { new JsonStringEnumConverter() }
+    };
+
+    private string? csrf;
+
+    public HttpClient Http => http;
+
+    public async Task<T> Get<T>(string url)
+    {
+        var response = await http.GetAsync(url);
+        await Ok(response);
+        return (await response.Content.ReadFromJsonAsync<T>(Json))!;
+    }
+
+    public async Task<HttpResponseMessage> Send(HttpMethod method, string url, object? body)
+    {
+        csrf ??= (await Get<JsonElement>("/api/session/csrf")).GetProperty("token").GetString();
+        using var request = new HttpRequestMessage(method, url);
+        if (body is not null)
+            request.Content = body as HttpContent ?? JsonContent.Create(body, options: Json);
+        request.Headers.Add(CsrfProtection.HeaderName, csrf);
+        var response = await http.SendAsync(request);
+        if (url.StartsWith("/api/session/", StringComparison.Ordinal))
+            csrf = null;
+        return response;
+    }
+
+    public static async Task Ok(HttpResponseMessage response)
+    {
+        if (!response.IsSuccessStatusCode)
+            Assert.Fail($"{response.RequestMessage?.Method} {response.RequestMessage?.RequestUri?.PathAndQuery} returned {(int)response.StatusCode}: {await response.Content.ReadAsStringAsync()}");
+    }
+
+    public static async Task<string[]> Errors(HttpResponseMessage response)
+    {
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var problem = await response.Content.ReadFromJsonAsync<JsonElement>(Json);
+        return problem.GetProperty("errors").EnumerateObject()
+            .SelectMany(field => field.Value.EnumerateArray().Select(message => message.GetString()!))
+            .ToArray();
+    }
+
+    public static DateOnly Today => DateOnly.FromDateTime(DateTime.UtcNow);
+
+    public void Dispose() => http.Dispose();
+}

@@ -29,7 +29,10 @@ app.UseRequestLocalization(new RequestLocalizationOptions
 });
 app.UseExceptionHandler();
 
+app.UseRouting();
 app.UseCookiePolicy();
+app.UseAuthentication();
+app.UseAuthorization();
 app.UseCsrfProtection();
 app.MapApi();
 await app.RunAsync();

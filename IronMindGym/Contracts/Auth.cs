@@ -3,6 +3,18 @@ using IronMindGym.Models;
 
 namespace IronMindGym.Contracts;
 
+public sealed record LoginRequest
+{
+    [Required(ErrorMessage = "Enter your email."), EmailAddress(ErrorMessage = "Enter a valid email address.")]
+    [MaxLength(AccountRules.EmailMaxLength, ErrorMessage = AccountRules.EmailTooLongMessage)]
+    public string Email { get; init; } = string.Empty;
+
+    [Required(ErrorMessage = "Enter your password."), MaxLength(AccountRules.PasswordMaxLength, ErrorMessage = AccountRules.PasswordTooLongMessage)]
+    public string Password { get; init; } = string.Empty;
+
+    public bool RememberMe { get; init; }
+}
+
 public sealed record RegisterRequest
 {
     [Required(ErrorMessage = "Enter a username.")]

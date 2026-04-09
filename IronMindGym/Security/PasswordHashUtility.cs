@@ -14,6 +14,9 @@ public static class PasswordHashUtility
     private static readonly PasswordHasher<object> Hasher = new();
     private static readonly object HashingContext = new();
 
+    // Checked for an unknown email, so that answer takes as long as a wrong password.
+    private static readonly string UnknownAccountHash = Hash(Guid.NewGuid().ToString("N"));
+
     public static string Hash(string password) => Hasher.HashPassword(HashingContext, password);
 
     public static PasswordCheck Check(string password, string hash)
@@ -34,4 +37,6 @@ public static class PasswordHashUtility
     }
 
     public static bool Verify(string password, string hash) => Check(password, hash) != PasswordCheck.Failed;
+
+    public static void CheckWithoutAccount(string password) => _ = Check(password, UnknownAccountHash);
 }

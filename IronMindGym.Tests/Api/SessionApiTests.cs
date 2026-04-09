@@ -1,5 +1,8 @@
 using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
 using IronMindGym.Contracts;
+using IronMindGym.Hosting;
 
 namespace IronMindGym.Tests.Api;
 
@@ -28,6 +31,22 @@ public class SessionApiTests
         Assert.Equal("athlete", session.Username);
         Assert.Equal("Europe/Kyiv", session.TimeZone);
         Assert.False(session.SetupComplete);
+    }
+
+    [Fact]
+    public async Task ChangesWithoutTheCsrfHeaderAreRejected()
+    {
+        using var app = new TestApplication();
+        using var api = app.Api();
+
+        var anonymous = await api.Http.PostAsJsonAsync("/api/session/register", new { username = "athlete" });
+        Assert.Equal(HttpStatusCode.BadRequest, anonymous.StatusCode);
+        await api.Register();
+        var signedIn = await api.Http.PostAsync("/api/session/logout", null);
+        Assert.Equal(HttpStatusCode.BadRequest, signedIn.StatusCode);
+        var problem = await signedIn.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(CsrfProtection.ProblemType, problem.GetProperty("type").GetString());
+        Assert.Equal("athlete", (await api.Get<SessionResponse>("/api/session")).Username);
     }
 
     [Fact]
@@ -89,5 +108,22 @@ public class SessionApiTests
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Contains("; secure", Assert.Single(response.Headers.GetValues("Set-Cookie")), StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task WrongPasswordIsRejectedAndSignOutEndsTheSession()
+    {
+        using var app = new TestApplication();
+        using var api = app.Api();
+        await api.Register();
+        await api.Post("/api/session/logout");
+
+        var wrong = await api.Post("/api/session/login", new { email = "athlete@example.com", password = "WrongPassword123!" });
+        Assert.Contains("Invalid email or password.", await ApiClient.Errors(wrong));
+
+        await api.SignIn("Athlete@Example.com");
+        Assert.Equal("athlete", (await api.Get<SessionResponse>("/api/session")).Username);
+        await ApiClient.Ok(await api.Post("/api/session/logout"));
+        Assert.Equal(HttpStatusCode.NoContent, (await api.Http.GetAsync("/api/session")).StatusCode);
     }
 }

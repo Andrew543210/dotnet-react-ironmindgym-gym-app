@@ -55,6 +55,9 @@ public sealed class ApiClient(HttpClient http) : IDisposable
         await Ok(response);
     }
 
+    public async Task SignIn(string email, string password = Password) =>
+        await Ok(await Post("/api/session/login", new { email, password }));
+
     public static async Task Ok(HttpResponseMessage response)
     {
         if (!response.IsSuccessStatusCode)

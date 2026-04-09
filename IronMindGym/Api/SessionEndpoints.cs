@@ -16,7 +16,10 @@ public static class SessionEndpoints
         var session = api.MapGroup("/session").WithTags("Session").AllowAnonymous();
         session.MapGet("", Current);
         session.MapGet("/csrf", Csrf);
+        session.MapPost("/login", Login);
         session.MapPost("/register", Register);
+        // Without the cast a method that takes only the context counts as a RequestDelegate, whose result is dropped.
+        session.MapPost("/logout", (Delegate)Logout);
     }
 
     private static async Task<Results<Ok<SessionResponse>, NoContent>> Current(ClaimsPrincipal user, AccountService accounts, CancellationToken cancellationToken) =>
@@ -24,21 +27,41 @@ public static class SessionEndpoints
 
     private static CsrfTokenResponse Csrf(IAntiforgery antiforgery, HttpContext context) => new(antiforgery.GetAndStoreTokens(context).RequestToken!);
 
+    private static async Task<SessionResponse> Login(LoginRequest request, HttpContext context,
+        AccountService accounts, TimeProvider clock, CancellationToken cancellationToken)
+    {
+        var user = await accounts.AuthenticateAsync(request.Email, request.Password, cancellationToken);
+        await SignIn(context, user, request.RememberMe ? clock.GetUtcNow().AddDays(30) : null);
+        return await accounts.DescribeAsync(user.Id, cancellationToken);
+    }
+
     private static async Task<SessionResponse> Register(RegisterRequest request, HttpContext context,
         AccountService accounts, CancellationToken cancellationToken)
     {
         var user = await accounts.RegisterAsync(request, cancellationToken);
-        await SignIn(context, user);
+        await SignIn(context, user, rememberUntil: null);
         return await accounts.DescribeAsync(user.Id, cancellationToken);
     }
 
-    private static Task SignIn(HttpContext context, User user)
+    private static async Task<NoContent> Logout(HttpContext context)
+    {
+        await context.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+        return TypedResults.NoContent();
+    }
+
+    // Without a day to remember until, the session ends together with the browser.
+    private static Task SignIn(HttpContext context, User user, DateTimeOffset? rememberUntil)
     {
         var claims = new List<Claim>
         {
             new(ClaimTypes.NameIdentifier, user.Id.ToString(CultureInfo.InvariantCulture))
         };
         var principal = new ClaimsPrincipal(new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme));
-        return context.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, principal, new AuthenticationProperties { AllowRefresh = true });
+        return context.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, principal, new AuthenticationProperties
+        {
+            IsPersistent = rememberUntil is not null,
+            ExpiresUtc = rememberUntil,
+            AllowRefresh = true
+        });
     }
 }

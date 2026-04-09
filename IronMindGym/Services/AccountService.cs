@@ -8,6 +8,21 @@ namespace IronMindGym.Services;
 
 public sealed class AccountService(IronMindDbContext db, AthleteCalendars calendars, TimeProvider clock)
 {
+    public async Task<User> AuthenticateAsync(string email, string password, CancellationToken cancellationToken)
+    {
+        var address = email.Trim();
+        var user = await db.Users.FirstOrDefaultAsync(u => u.Email == address, cancellationToken);
+        if (user is null)
+        {
+            // The same hashing work as for a wrong password, so the answer time does not reveal registered emails.
+            PasswordHashUtility.CheckWithoutAccount(password);
+            throw new DomainValidationException("Invalid email or password.");
+        }
+        if (!PasswordHashUtility.Verify(password, user.PasswordHash))
+            throw new DomainValidationException("Invalid email or password.");
+        return user;
+    }
+
     public async Task<User> RegisterAsync(RegisterRequest request, CancellationToken cancellationToken)
     {
         var email = request.Email.Trim();

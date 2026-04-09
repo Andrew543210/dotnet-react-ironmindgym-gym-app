@@ -5,12 +5,14 @@ public static class ServerMessages
 {
     private static readonly Dictionary<string, string> Ukrainian = new(StringComparer.Ordinal)
     {
+        ["Invalid email or password."] = "Неправильна пошта або пароль.",
         ["A user with this email already exists."] = "Користувач із такою поштою вже існує.",
         ["This username is already taken."] = "Це ім’я користувача вже зайняте.",
         ["Email or username is already registered."] = "Ця пошта або ім’я користувача вже зареєстровані.",
         ["Enter your email."] = "Введіть електронну пошту.",
         ["Enter a valid email address."] = "Введіть коректну адресу електронної пошти.",
         ["Emails are limited to 120 characters."] = "Адреса пошти — не довше 120 символів.",
+        ["Enter your password."] = "Введіть пароль.",
         ["Enter a password."] = "Введіть пароль.",
         ["Use a password of at least 10 characters."] = "Пароль має містити щонайменше 10 символів.",
         ["Passwords are limited to 128 characters."] = "Пароль — не довше 128 символів.",

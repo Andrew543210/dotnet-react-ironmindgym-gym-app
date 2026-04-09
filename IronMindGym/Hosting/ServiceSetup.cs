@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using System.Threading.RateLimiting;
 using IronMindGym.Data;
 using IronMindGym.Localization;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -62,6 +63,13 @@ public static class ServiceSetup
                 options.Cookie.SameSite = SameSiteMode.Lax;
                 options.EventsType = typeof(SessionCookieEvents);
             });
+        services.AddRateLimiter(options =>
+        {
+            options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+            options.AddPolicy(RateLimitPolicies.Authentication, context => RateLimitPartition.GetFixedWindowLimiter(
+                context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+        });
         return services;
     }
 }

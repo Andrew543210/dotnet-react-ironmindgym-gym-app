@@ -126,4 +126,21 @@ public class SessionApiTests
         await ApiClient.Ok(await api.Post("/api/session/logout"));
         Assert.Equal(HttpStatusCode.NoContent, (await api.Http.GetAsync("/api/session")).StatusCode);
     }
+
+    [Fact]
+    public async Task SignInAttemptsAreRateLimited()
+    {
+        using var app = new TestApplication();
+        using var api = app.Api();
+
+        var statuses = new List<HttpStatusCode>();
+        for (var attempt = 0; attempt < 11; attempt++)
+        {
+            var response = await api.Post("/api/session/login", new { email = "nobody@example.com", password = "WrongPassword123!" });
+            statuses.Add(response.StatusCode);
+        }
+
+        Assert.All(statuses.Take(10), status => Assert.Equal(HttpStatusCode.BadRequest, status));
+        Assert.Equal(HttpStatusCode.TooManyRequests, statuses[10]);
+    }
 }

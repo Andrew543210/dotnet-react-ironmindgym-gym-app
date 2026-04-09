@@ -16,8 +16,8 @@ public static class SessionEndpoints
         var session = api.MapGroup("/session").WithTags("Session").AllowAnonymous();
         session.MapGet("", Current);
         session.MapGet("/csrf", Csrf);
-        session.MapPost("/login", Login);
-        session.MapPost("/register", Register);
+        session.MapPost("/login", Login).RequireRateLimiting(RateLimitPolicies.Authentication);
+        session.MapPost("/register", Register).RequireRateLimiting(RateLimitPolicies.Authentication);
         // Without the cast a method that takes only the context counts as a RequestDelegate, whose result is dropped.
         session.MapPost("/logout", (Delegate)Logout);
     }

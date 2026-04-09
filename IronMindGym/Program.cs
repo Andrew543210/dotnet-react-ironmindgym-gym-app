@@ -30,6 +30,7 @@ app.UseRequestLocalization(new RequestLocalizationOptions
 app.UseExceptionHandler();
 
 app.UseRouting();
+app.UseRateLimiter();
 app.UseCookiePolicy();
 app.UseAuthentication();
 app.UseAuthorization();

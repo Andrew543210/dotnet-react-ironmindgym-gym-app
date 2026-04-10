@@ -29,6 +29,8 @@ app.UseRequestLocalization(new RequestLocalizationOptions
     RequestCultureProviders = [new AcceptLanguageHeaderRequestCultureProvider()]
 });
 app.UseExceptionHandler();
+if (!app.Environment.IsDevelopment())
+    app.UseHsts();
 
 app.UseRouting();
 app.UseRateLimiter();

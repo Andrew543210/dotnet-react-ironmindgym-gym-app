@@ -49,6 +49,7 @@ public static class ServiceSetup
         var (prefix, securePolicy) = environment.IsDevelopment()
             ? ("", CookieSecurePolicy.SameAsRequest) : ("__Host-", CookieSecurePolicy.Always);
         services.AddCookiePolicy(options => options.Secure = securePolicy);
+        services.AddHsts(options => options.MaxAge = TimeSpan.FromDays(365));
         services.AddAntiforgery(options =>
         {
             options.HeaderName = CsrfProtection.HeaderName;

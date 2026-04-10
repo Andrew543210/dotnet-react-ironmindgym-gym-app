@@ -71,6 +71,19 @@ public class SessionApiTests
     }
 
     [Fact]
+    public async Task RegistrationNeedsAnAgeAndAPasswordThatIsHardToGuess()
+    {
+        using var app = new TestApplication();
+        using var api = app.Api();
+        Task<HttpResponseMessage> Register(int? age, string password) =>
+            api.Post("/api/session/register", new { username = "athlete", email = "athlete@example.com", age, password, confirmPassword = password });
+
+        Assert.Equal(["Enter your age."], await ApiClient.Errors(await Register(null, ApiClient.Password)));
+        Assert.Equal(["This password is easy to guess. Choose a less common one."], await ApiClient.Errors(await Register(24, "QwertyUIOP")));
+        Assert.Equal(0, app.Query(db => db.Users.Count()));
+    }
+
+    [Fact]
     public async Task TheSessionAndCsrfCookiesStayOnThisHostAndOutOfScripts()
     {
         using var app = new TestApplication();

@@ -15,6 +15,7 @@ public static class ServerMessages
         ["Enter your password."] = "Введіть пароль.",
         ["Enter a password."] = "Введіть пароль.",
         ["Use a password of at least 10 characters."] = "Пароль має містити щонайменше 10 символів.",
+        ["This password is easy to guess. Choose a less common one."] = "Цей пароль легко вгадати. Оберіть менш поширений.",
         ["Passwords are limited to 128 characters."] = "Пароль — не довше 128 символів.",
         ["Repeat the password."] = "Повторіть пароль.",
         ["Passwords must match."] = "Паролі мають збігатися.",

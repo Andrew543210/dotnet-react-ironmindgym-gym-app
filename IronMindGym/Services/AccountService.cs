@@ -27,6 +27,7 @@ public sealed class AccountService(IronMindDbContext db, AthleteCalendars calend
     {
         var email = request.Email.Trim();
         var username = request.Username.Trim();
+        RefuseCommonPassword(request.Password, nameof(request.Password));
         if (await db.Users.AnyAsync(u => u.Email == email, cancellationToken))
             throw new DomainValidationException("A user with this email already exists.", nameof(request.Email));
         if (await db.Users.AnyAsync(u => u.Username == username, cancellationToken))
@@ -65,5 +66,11 @@ public sealed class AccountService(IronMindDbContext db, AthleteCalendars calend
         var calendar = await calendars.ForAsync(userId, cancellationToken);
         return new SessionResponse(userId, user.Username, user.Email, calendar.IanaZoneId,
             await AthleteSetup.IsCompleteAsync(db, userId, cancellationToken), user.Language);
+    }
+
+    private static void RefuseCommonPassword(string password, string field)
+    {
+        if (CommonPasswords.Contains(password))
+            throw new DomainValidationException("This password is easy to guess. Choose a less common one.", field);
     }
 }

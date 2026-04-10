@@ -2,6 +2,7 @@
 
     <ItemGroup>
         <EmbeddedResource Include="Seed/exercises.json" />
+        <EmbeddedResource Include="Security/common-passwords.txt" />
         <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
         <!-- Keeps EF Core on the same patch as the design-time tools; the provider alone would select an older one. -->
         <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.16" />

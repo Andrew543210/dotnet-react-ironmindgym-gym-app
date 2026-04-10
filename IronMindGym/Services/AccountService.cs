@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace IronMindGym.Services;
 
-public sealed class AccountService(IronMindDbContext db, AthleteCalendars calendars, TimeProvider clock)
+public sealed partial class AccountService(IronMindDbContext db, AthleteCalendars calendars, TimeProvider clock, ILogger<AccountService> logger)
 {
     public async Task<User> AuthenticateAsync(string email, string password, CancellationToken cancellationToken)
     {
@@ -16,17 +16,22 @@ public sealed class AccountService(IronMindDbContext db, AthleteCalendars calend
         {
             // The same hashing work as for a wrong password, so the answer time does not reveal registered emails.
             PasswordHashUtility.CheckWithoutAccount(password);
+            UnknownEmailTried(logger);
             throw new DomainValidationException("Invalid email or password.");
         }
         var check = PasswordHashUtility.Check(password, user.PasswordHash);
         if (check == PasswordCheck.Failed)
+        {
+            WrongPasswordTried(logger, user.Id);
             throw new DomainValidationException("Invalid email or password.");
+        }
         if (check == PasswordCheck.ValidButOutdated)
         {
             // The hash was made with older settings; the password is known now, so it is stored again.
             user.PasswordHash = PasswordHashUtility.Hash(password);
             await db.SaveChangesAsync(cancellationToken);
         }
+        SignedIn(logger, user.Id);
         return user;
     }
 
@@ -63,6 +68,7 @@ public sealed class AccountService(IronMindDbContext db, AthleteCalendars calend
             // A parallel registration took the email or username between the checks above and the insert.
             throw new DomainValidationException("Email or username is already registered.");
         }
+        Registered(logger, user.Id);
         return user;
     }
 
@@ -80,4 +86,16 @@ public sealed class AccountService(IronMindDbContext db, AthleteCalendars calend
         if (CommonPasswords.Contains(password))
             throw new DomainValidationException("This password is easy to guess. Choose a less common one.", field);
     }
+
+    [LoggerMessage(LogLevel.Information, "Athlete {UserId} registered.")]
+    private static partial void Registered(ILogger logger, int userId);
+
+    [LoggerMessage(LogLevel.Information, "Athlete {UserId} signed in.")]
+    private static partial void SignedIn(ILogger logger, int userId);
+
+    [LoggerMessage(LogLevel.Warning, "A wrong password was tried for athlete {UserId}.")]
+    private static partial void WrongPasswordTried(ILogger logger, int userId);
+
+    [LoggerMessage(LogLevel.Warning, "A sign-in was tried with an unknown email.")]
+    private static partial void UnknownEmailTried(ILogger logger);
 }

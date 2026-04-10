@@ -1,3 +1,4 @@
+using IronMindGym.Data;
 using IronMindGym.Localization;
 using Microsoft.AspNetCore.Diagnostics;
 
@@ -15,6 +16,7 @@ public sealed class RefusalHandler : IExceptionHandler
             DomainConflictException conflict => Problem(StatusCodes.Status409Conflict, conflict.Message),
             BadHttpRequestException { StatusCode: StatusCodes.Status400BadRequest } => Invalid("", ServerMessages.InvalidInput),
             BadHttpRequestException unreadable => Problem(unreadable.StatusCode, ServerMessages.InvalidInput),
+            _ when DbErrors.IsUnstorableText(exception) => Invalid("", "The text contains a character that cannot be stored."),
             _ => null
         };
         if (answer is null)

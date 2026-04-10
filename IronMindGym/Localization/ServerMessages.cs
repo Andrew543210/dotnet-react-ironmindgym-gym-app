@@ -25,6 +25,8 @@ public static class ServerMessages
         ["Age must be between 12 and 100."] = "Вік має бути від 12 до 100.",
         ["Time zone names are limited to 64 characters."] = "Назва часового поясу — не довше 64 символів.",
 
+        ["The text contains a character that cannot be stored."] = "Текст містить символ, який неможливо зберегти.",
+
         [InvalidInput] = "Дані запиту некоректні.",
         [UnverifiedRequest] = "Не вдалося перевірити запит. Оновіть сторінку й спробуйте ще раз.",
     };

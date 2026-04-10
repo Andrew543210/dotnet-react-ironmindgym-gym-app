@@ -18,8 +18,15 @@ public sealed class AccountService(IronMindDbContext db, AthleteCalendars calend
             PasswordHashUtility.CheckWithoutAccount(password);
             throw new DomainValidationException("Invalid email or password.");
         }
-        if (!PasswordHashUtility.Verify(password, user.PasswordHash))
+        var check = PasswordHashUtility.Check(password, user.PasswordHash);
+        if (check == PasswordCheck.Failed)
             throw new DomainValidationException("Invalid email or password.");
+        if (check == PasswordCheck.ValidButOutdated)
+        {
+            // The hash was made with older settings; the password is known now, so it is stored again.
+            user.PasswordHash = PasswordHashUtility.Hash(password);
+            await db.SaveChangesAsync(cancellationToken);
+        }
         return user;
     }
 

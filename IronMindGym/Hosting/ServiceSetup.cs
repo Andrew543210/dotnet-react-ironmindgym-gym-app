@@ -10,6 +10,10 @@ namespace IronMindGym.Hosting;
 
 public static class ServiceSetup
 {
+    private const string ContentSecurityPolicy =
+        "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; " +
+        "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
+
     public static IServiceCollection AddIronMindServices(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddValidation();
@@ -72,4 +76,21 @@ public static class ServiceSetup
         });
         return services;
     }
+
+    // Set as the response starts, because the error handler clears the headers of a failed request.
+    public static IApplicationBuilder UseSecurityHeaders(this IApplicationBuilder app) => app.Use((context, next) =>
+    {
+        var response = context.Response;
+        response.OnStarting(() =>
+        {
+            response.Headers.XContentTypeOptions = "nosniff";
+            response.Headers.XFrameOptions = "DENY";
+            response.Headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
+            response.Headers.ContentSecurityPolicy = ContentSecurityPolicy;
+            if (context.Request.Path.StartsWithSegments("/api"))
+                response.Headers.CacheControl = "no-store";
+            return Task.CompletedTask;
+        });
+        return next(context);
+    });
 }

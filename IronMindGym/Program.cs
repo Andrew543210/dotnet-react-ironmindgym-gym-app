@@ -19,6 +19,7 @@ await using (var scope = app.Services.CreateAsyncScope())
     await DataSeeder.SeedAsync(db, app.Lifetime.ApplicationStopping);
 }
 
+app.UseSecurityHeaders();
 // Before the exception handler, which words a refusal in the language of the request.
 app.UseRequestLocalization(new RequestLocalizationOptions
 {

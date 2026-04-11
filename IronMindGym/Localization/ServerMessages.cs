@@ -25,6 +25,14 @@ public static class ServerMessages
         ["Age must be between 12 and 100."] = "Вік має бути від 12 до 100.",
         ["Time zone names are limited to 64 characters."] = "Назва часового поясу — не довше 64 символів.",
 
+        ["Enter a weight between 30 and 250 kg."] = "Введіть вагу від 30 до 250 кг.",
+        ["Enter a height between 120 and 230 cm."] = "Введіть зріст від 120 до 230 см.",
+        ["The bench press must be between 0 and 500 kg."] = "Жим лежачи має бути від 0 до 500 кг.",
+        ["The squat must be between 0 and 500 kg."] = "Присідання має бути від 0 до 500 кг.",
+        ["The deadlift must be between 0 and 500 kg."] = "Станова тяга має бути від 0 до 500 кг.",
+        ["Plan between 1 and 7 workouts a week."] = "Плануйте від 1 до 7 тренувань на тиждень.",
+        ["Choose a valid training split."] = "Оберіть наявний тип спліту.",
+
         ["The text contains a character that cannot be stored."] = "Текст містить символ, який неможливо зберегти.",
 
         [InvalidInput] = "Дані запиту некоректні.",

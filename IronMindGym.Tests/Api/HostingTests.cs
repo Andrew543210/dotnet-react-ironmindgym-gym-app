@@ -31,4 +31,17 @@ public class HostingTests
 
         Assert.Equal(HttpStatusCode.NotFound, (await browser.GetAsync("/api/does-not-exist")).StatusCode);
     }
+
+    [Theory]
+    [InlineData("/api/setup")]
+    public async Task PrivateEndpointsAnswerUnauthorizedWithoutASession(string route)
+    {
+        using var app = new TestApplication();
+        using var browser = app.Browser();
+
+        var response = await browser.GetAsync(route);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        Assert.Null(response.Headers.Location);
+    }
 }

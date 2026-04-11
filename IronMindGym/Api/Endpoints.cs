@@ -8,6 +8,7 @@ public static class Endpoints
     {
         var api = app.MapGroup("/api");
         api.MapSession();
+        api.MapSetup();
         api.MapFallback("/{**path}", NotFound () => TypedResults.NotFound()).AllowAnonymous();
     }
 }

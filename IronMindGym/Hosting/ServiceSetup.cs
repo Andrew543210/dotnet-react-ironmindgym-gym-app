@@ -41,6 +41,7 @@ public static class ServiceSetup
         services.AddSingleton(TimeProvider.System);
         services.AddScoped<AthleteCalendars>();
         services.AddScoped<AccountService>();
+        services.AddScoped<SetupService>();
     }
 
     public static IServiceCollection AddSessionSecurity(this IServiceCollection services, IWebHostEnvironment environment)

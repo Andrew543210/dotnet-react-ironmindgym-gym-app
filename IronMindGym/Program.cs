@@ -39,4 +39,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.UseCsrfProtection();
 app.MapApi();
+// The description of the API is for its developers: /openapi/v1.json.
+if (app.Environment.IsDevelopment())
+    app.MapOpenApi().AllowAnonymous();
 await app.RunAsync();

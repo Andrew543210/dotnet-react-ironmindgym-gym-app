@@ -27,6 +27,7 @@ public static class ServiceSetup
             if (context.ProblemDetails is HttpValidationProblemDetails invalid)
                 ServerMessages.TranslateErrors(invalid.Errors);
         });
+        services.AddOpenApi();
         services.AddDbContext<IronMindDbContext>(options => options.UseNpgsql(
             configuration.GetConnectionString("DefaultConnection") ?? throw new InvalidOperationException(
                 "Set ConnectionStrings:DefaultConnection to a PostgreSQL database. See README for the local Docker database."),

@@ -5,6 +5,9 @@ using IronMindGym.Hosting;
 using IronMindGym.Seed;
 using Microsoft.AspNetCore.Localization;
 
+if (args is [HealthProbe.Argument])
+    return await HealthProbe.Run();
+
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddIronMindServices(builder.Configuration);
@@ -39,7 +42,9 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.UseCsrfProtection();
 app.MapApi();
+app.MapHealthChecks(HealthProbe.Path).AllowAnonymous();
 // The description of the API is for its developers: /openapi/v1.json.
 if (app.Environment.IsDevelopment())
     app.MapOpenApi().AllowAnonymous();
 await app.RunAsync();
+return 0;

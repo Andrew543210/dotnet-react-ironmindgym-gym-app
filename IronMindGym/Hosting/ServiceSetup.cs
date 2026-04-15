@@ -32,6 +32,7 @@ public static class ServiceSetup
             configuration.GetConnectionString("DefaultConnection") ?? throw new InvalidOperationException(
                 "Set ConnectionStrings:DefaultConnection to a PostgreSQL database. See README for the local Docker database."),
             npgsql => npgsql.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)));
+        services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("database");
         services.AddJournalServices();
         return services;
     }

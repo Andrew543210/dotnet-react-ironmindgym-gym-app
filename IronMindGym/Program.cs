@@ -3,6 +3,7 @@ using IronMindGym.Api;
 using IronMindGym.Data;
 using IronMindGym.Hosting;
 using IronMindGym.Seed;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Localization;
 
 if (args is [HealthProbe.Argument])
@@ -10,6 +11,9 @@ if (args is [HealthProbe.Argument])
 
 var builder = WebApplication.CreateBuilder(args);
 
+var keyDirectory = builder.Configuration["DataProtection:KeyDirectory"];
+if (!string.IsNullOrWhiteSpace(keyDirectory))
+    builder.Services.AddDataProtection().PersistKeysToFileSystem(Directory.CreateDirectory(keyDirectory));
 builder.Services.AddIronMindServices(builder.Configuration);
 builder.Services.AddSessionSecurity(builder.Environment);
 

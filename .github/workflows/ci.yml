@@ -5,7 +5,7 @@ on:
     branches: [master]
   pull_request:
   schedule:
-    # Finds new vulnerabilities between changes.
+    # Finds new vulnerabilities and base image problems between changes.
     - cron: '0 5 * * 1'
   workflow_dispatch:
 
@@ -32,3 +32,11 @@ jobs:
         with:
           name: api-coverage
           path: TestResults/**/coverage.cobertura.xml
+
+  image:
+    name: Docker image
+    runs-on: ubuntu-latest
+    needs: api
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: docker build --tag ironmind:ci .

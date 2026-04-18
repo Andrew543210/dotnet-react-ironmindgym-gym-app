@@ -1,4 +1,5 @@
 using IronMindGym.Data;
+using IronMindGym.Models;
 using IronMindGym.Tests.Api;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -36,6 +37,12 @@ public sealed class TestApplication : WebApplicationFactory<Program>
         return query(scope.ServiceProvider.GetRequiredService<IronMindDbContext>());
     }
 
+    public async Task<T> QueryAsync<T>(Func<IronMindDbContext, Task<T>> query)
+    {
+        await using var scope = Services.CreateAsyncScope();
+        return await query(scope.ServiceProvider.GetRequiredService<IronMindDbContext>());
+    }
+
     public async Task ExecuteAsync(Func<IronMindDbContext, Task> action)
     {
         await using var scope = Services.CreateAsyncScope();
@@ -45,6 +52,8 @@ public sealed class TestApplication : WebApplicationFactory<Program>
     public int UserId(string username) => Query(db => db.Users.Single(u => u.Username == username).Id);
 
     public int ExerciseId(string name) => Query(db => db.Exercises.Single(e => e.Name == name).Id);
+
+    public int FirstExerciseId(ExerciseType type) => Query(db => db.Exercises.OrderBy(e => e.Id).First(e => e.Type == type).Id);
 
     protected override void Dispose(bool disposing)
     {

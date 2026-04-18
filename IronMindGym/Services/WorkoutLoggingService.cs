@@ -1,0 +1,85 @@
+using IronMindGym.Contracts;
+using IronMindGym.Data;
+using IronMindGym.Models;
+using Microsoft.EntityFrameworkCore;
+
+namespace IronMindGym.Services;
+
+// Writes the journal: the finished workout.
+public sealed class WorkoutLoggingService(IronMindDbContext db, TimeProvider clock)
+{
+    public const int MaxSets = 200;
+
+    private sealed record CheckedSet(WorkoutSetInput Input, TrackedResult Result);
+
+    public async Task<int> SaveAsync(int userId, SaveWorkoutRequest workout, CancellationToken cancellationToken)
+    {
+        var sets = await CheckWorkoutAsync(workout, cancellationToken);
+        await using var transaction = await WriteLock.BeginForAthleteAsync(db, userId, cancellationToken);
+        var session = NewSession(userId, workout, sets);
+        db.WorkoutSessions.Add(session);
+        await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return session.Id;
+    }
+
+    private async Task<List<CheckedSet>> CheckWorkoutAsync(SaveWorkoutRequest workout, CancellationToken cancellationToken)
+    {
+        if (workout.Sets is null || workout.Sets.Count is < 1 or > MaxSets || workout.Sets.Any(s => s is null))
+            throw new DomainValidationException($"Add between 1 and {MaxSets} sets before saving.", nameof(SaveWorkoutRequest.Sets));
+        var sets = await CheckSetsAsync(workout.Sets, cancellationToken);
+        if (workout.SplitDayId.HasValue && !await db.SplitDays.AnyAsync(d => d.Id == workout.SplitDayId, cancellationToken))
+            throw new DomainValidationException("Choose a valid training day.", nameof(SaveWorkoutRequest.SplitDayId));
+        return sets;
+    }
+
+    private async Task<List<CheckedSet>> CheckSetsAsync(List<WorkoutSetInput> sets, CancellationToken cancellationToken)
+    {
+        var exerciseIds = sets.Select(s => s.ExerciseId).Distinct().ToList();
+        var types = await db.Exercises.AsNoTracking().Where(e => exerciseIds.Contains(e.Id)).ToDictionaryAsync(e => e.Id, e => e.Type, cancellationToken);
+        var setTypeIds = await db.SetTypes.Select(s => s.Id).ToHashSetAsync(cancellationToken);
+        return sets.Select(set =>
+        {
+            if (!types.TryGetValue(set.ExerciseId, out var type) || !setTypeIds.Contains(set.SetTypeId))
+                throw new DomainValidationException("Choose valid exercises and set types.", nameof(SaveWorkoutRequest.Sets));
+            TrackingRules.CheckRest(set.RestSeconds);
+            return new CheckedSet(set, TrackingRules.Check(type, set.WeightKg, set.Reps, set.DurationSeconds, set.Intensity));
+        }).ToList();
+    }
+
+    // Consecutive sets of one exercise form one block, so supersets and circuits keep their order.
+    private WorkoutSession NewSession(int userId, SaveWorkoutRequest workout, List<CheckedSet> sets)
+    {
+        var session = new WorkoutSession
+        {
+            UserId = userId,
+            SessionDate = clock.UtcNow(),
+            DurationMinutes = workout.DurationMinutes,
+            SplitDayId = workout.SplitDayId,
+            Rating = workout.ReviewRating,
+            Notes = string.IsNullOrWhiteSpace(workout.ReviewComment) ? null : workout.ReviewComment.Trim()
+        };
+        PerformedExercise? block = null;
+        var setNumbers = new Dictionary<int, int>();
+        foreach (var (set, result) in sets)
+        {
+            if (block?.ExerciseId != set.ExerciseId)
+            {
+                block = new PerformedExercise { ExerciseId = set.ExerciseId, WorkoutSession = session, OrderInWorkout = session.PerformedExercises.Count + 1 };
+                session.PerformedExercises.Add(block);
+            }
+            setNumbers[set.ExerciseId] = setNumbers.GetValueOrDefault(set.ExerciseId) + 1;
+            block.Sets.Add(new WorkoutSet
+            {
+                SetNumber = setNumbers[set.ExerciseId],
+                SetTypeId = set.SetTypeId,
+                WeightKg = result.WeightKg,
+                Reps = result.Reps,
+                DurationSeconds = result.DurationSeconds,
+                Intensity = result.Intensity,
+                RestSeconds = set.RestSeconds
+            });
+        }
+        return session;
+    }
+}

@@ -1,0 +1,96 @@
+using System.Net.Http.Json;
+using System.Text.Json;
+using IronMindGym.Contracts;
+using IronMindGym.Models;
+
+namespace IronMindGym.Tests.Api;
+
+public class WorkoutsApiTests
+{
+    [Fact]
+    public async Task SavedWorkoutKeepsItsSetsAndReview()
+    {
+        using var app = new TestApplication();
+        using var api = app.Api();
+        await api.RegisterWithSetup();
+        var bench = app.ExerciseId("Flat Bench Press");
+
+        await Save(app, api, [new { exerciseId = bench, setTypeId = SetType(app), weightKg = 75.5, reps = 5, restSeconds = 120 }], comment: "");
+
+        Assert.Equal(75.5, app.Query(db => db.Sets.Single().WeightKg));
+        var review = app.Query(db => db.WorkoutSessions.Select(s => new { s.Rating, s.Notes }).Single());
+        Assert.Equal<(int?, string?)>((4, null), (review.Rating, review.Notes));
+    }
+
+    [Theory]
+    [InlineData(ExerciseType.Cardio)]
+    [InlineData(ExerciseType.Timed)]
+    public async Task DurationSetsKeepOnlyTheirOwnValues(ExerciseType type)
+    {
+        using var app = new TestApplication();
+        using var api = app.Api();
+        await api.Register();
+        var exercise = app.FirstExerciseId(type);
+
+        await Save(app, api, [new { exerciseId = exercise, setTypeId = SetType(app), durationSeconds = 90, intensity = 6, weightKg = 10, reps = 4 }]);
+
+        Assert.Equal(90, app.Query(db => db.Sets.Single().DurationSeconds));
+        Assert.Equal(type == ExerciseType.Cardio ? 0 : 10, app.Query(db => db.Sets.Single().WeightKg));
+        Assert.Equal(0, app.Query(db => db.Sets.Single().Reps));
+    }
+
+    [Theory]
+    [InlineData("null")]
+    [InlineData("[]")]
+    [InlineData("[null]")]
+    [InlineData("[{\"exerciseId\":999999,\"setTypeId\":1,\"weightKg\":60,\"reps\":5}]")]
+    [InlineData("[{\"exerciseId\":1,\"setTypeId\":999999,\"weightKg\":60,\"reps\":5}]")]
+    [InlineData("[{\"exerciseId\":1,\"setTypeId\":1,\"weightKg\":-5,\"reps\":5}]")]
+    public async Task InvalidSetsAreRejectedWithoutSavingAnything(string sets)
+    {
+        using var app = new TestApplication();
+        using var api = app.Api();
+        await api.Register();
+        var exercise = app.FirstExerciseId(ExerciseType.StrengthTraining);
+        var body = JsonDocument.Parse($$"""{"durationMinutes":45,"reviewRating":4,"sets":{{sets.Replace("\"exerciseId\":1,", $"\"exerciseId\":{exercise},")}}}""");
+
+        var response = await api.Post("/api/workouts", body.RootElement);
+
+        Assert.NotEmpty(await ApiClient.Errors(response));
+        Assert.Equal(0, app.Query(db => db.WorkoutSessions.Count()));
+    }
+
+    [Fact]
+    public async Task AnUnknownSplitDayIsRefused()
+    {
+        using var app = new TestApplication();
+        using var api = app.Api();
+        await api.Register();
+        var exercise = app.FirstExerciseId(ExerciseType.StrengthTraining);
+
+        var response = await api.Post("/api/workouts", new
+        {
+            splitDayId = 999999,
+            durationMinutes = 45,
+            sets = new[] { new { exerciseId = exercise, setTypeId = SetType(app), weightKg = 60, reps = 5 } }
+        });
+
+        Assert.Contains("Choose a valid training day.", await ApiClient.Errors(response));
+    }
+
+    private static int SetType(TestApplication app) => app.Query(db => db.SetTypes.First().Id);
+
+    private static async Task<int> Save(TestApplication app, ApiClient api, object[] sets, string comment = "Training log")
+    {
+        var response = await api.Post("/api/workouts", new
+        {
+            splitDayId = app.Query(db => db.SplitDays.Single(d => d.Code == "FULL_BODY").Id),
+            durationMinutes = 45,
+            reviewRating = 4,
+            reviewComment = comment,
+            sets
+        });
+        await ApiClient.Ok(response);
+        return (await response.Content.ReadFromJsonAsync<SavedWorkoutResponse>(ApiClient.Json))!.Id;
+    }
+}

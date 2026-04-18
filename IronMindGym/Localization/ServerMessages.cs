@@ -33,6 +33,12 @@ public static class ServerMessages
         ["Plan between 1 and 7 workouts a week."] = "Плануйте від 1 до 7 тренувань на тиждень.",
         ["Choose a valid training split."] = "Оберіть наявний тип спліту.",
 
+        ["A workout must last between 1 and 600 minutes."] = "Тренування має тривати від 1 до 600 хвилин.",
+        ["Rate the workout from 1 to 5."] = "Оцініть тренування від 1 до 5.",
+        ["Reviews are limited to 800 characters."] = "Відгук — не довше 800 символів.",
+        [$"Add between 1 and {WorkoutLoggingService.MaxSets} sets before saving."] = $"Додайте від 1 до {WorkoutLoggingService.MaxSets} підходів перед збереженням.",
+        ["Choose a valid training day."] = "Оберіть наявний день спліту.",
+        ["Choose valid exercises and set types."] = "Оберіть наявні вправи й типи підходів.",
         [$"Weight must be between 0 and {TrackingRules.MaxLoadKg} kg."] = $"Вага має бути від 0 до {TrackingRules.MaxLoadKg} кг.",
         [$"Reps must be between 1 and {TrackingRules.MaxReps}."] = $"Повторень має бути від 1 до {TrackingRules.MaxReps}.",
         [$"Duration must be between 1 and {TrackingRules.MaxDurationSeconds} seconds."] = $"Тривалість має бути від 1 до {TrackingRules.MaxDurationSeconds} секунд.",

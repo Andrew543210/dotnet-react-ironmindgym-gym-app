@@ -1,7 +1,9 @@
 using IronMindGym.Models;
 using IronMindGym.Seed;
 using IronMindGym.Services;
+using IronMindGym.Tests.Api;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace IronMindGym.Tests.Domain;
 
@@ -30,6 +32,27 @@ public class SeedingTests
             Assert.Equal(ReferenceData.SplitTypes.Select(s => s.Code), db.SplitTypes.OrderBy(s => s.Id).Select(s => s.Code));
             Assert.Equal(ReferenceData.SetTypes.Select(s => s.Code), db.SetTypes.OrderBy(s => s.Id).Select(s => s.Code));
             Assert.Equal(0, db.Users.Count());
+        });
+    }
+
+    [Fact]
+    public async Task ReferenceDataInUseCannotBeDeleted()
+    {
+        using var app = new TestApplication();
+        using var api = app.Api();
+        await api.RegisterWithSetup();
+        var bench = app.ExerciseId("Flat Bench Press");
+        await ApiClient.Ok(await api.Post("/api/workouts", Journal.Workout((bench, 60, 8))));
+
+        app.Query(db =>
+        {
+            var groupId = db.Exercises.Where(e => e.Id == bench).Select(e => e.MuscleSubGroup.MuscleGroupId).Single();
+            var refused = Assert.Throws<PostgresException>(() => db.MuscleGroups.Where(g => g.Id == groupId).ExecuteDelete());
+            Assert.Equal(PostgresErrorCodes.RestrictViolation, refused.SqlState);
+            Assert.Throws<PostgresException>(() => db.SetTypes.ExecuteDelete());
+            Assert.Throws<PostgresException>(() => db.SplitTypes.ExecuteDelete());
+            Assert.Equal(1, db.WorkoutSessions.Count());
+            return true;
         });
     }
 

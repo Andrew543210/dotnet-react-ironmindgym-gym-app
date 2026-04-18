@@ -1,0 +1,32 @@
+using System.ComponentModel.DataAnnotations;
+
+namespace IronMindGym.Contracts;
+
+public sealed record SaveWorkoutRequest
+{
+    [Range(1, 600, ErrorMessage = "A workout must last between 1 and 600 minutes.")]
+    public int DurationMinutes { get; init; } = 60;
+
+    public int? SplitDayId { get; init; }
+
+    [Range(1, 5, ErrorMessage = "Rate the workout from 1 to 5.")]
+    public int ReviewRating { get; init; } = 4;
+
+    [MaxLength(800, ErrorMessage = "Reviews are limited to 800 characters.")]
+    public string? ReviewComment { get; init; }
+
+    public List<WorkoutSetInput> Sets { get; init; } = [];
+}
+
+public sealed record WorkoutSetInput
+{
+    public int ExerciseId { get; init; }
+    public int SetTypeId { get; init; }
+    public double WeightKg { get; init; }
+    public int Reps { get; init; }
+    public int DurationSeconds { get; init; }
+    public int Intensity { get; init; }
+    public int RestSeconds { get; init; }
+}
+
+public sealed record SavedWorkoutResponse(int Id);

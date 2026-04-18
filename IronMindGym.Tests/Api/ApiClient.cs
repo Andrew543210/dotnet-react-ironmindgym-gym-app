@@ -58,6 +58,21 @@ public sealed class ApiClient(HttpClient http) : IDisposable
     public async Task SignIn(string email, string password = Password) =>
         await Ok(await Post("/api/session/login", new { email, password }));
 
+    public async Task RegisterWithSetup(string username = "athlete", int splitTypeId = 1)
+    {
+        await Register(username);
+        await Ok(await Post("/api/setup", new
+        {
+            weightKg = 80,
+            heightCm = 180,
+            benchPressKg = 60,
+            squatKg = 80,
+            deadliftKg = 100,
+            workoutsPerWeek = 3,
+            splitTypeId
+        }));
+    }
+
     public static async Task Ok(HttpResponseMessage response)
     {
         if (!response.IsSuccessStatusCode)

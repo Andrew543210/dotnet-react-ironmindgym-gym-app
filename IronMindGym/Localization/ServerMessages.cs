@@ -33,6 +33,11 @@ public static class ServerMessages
         ["Plan between 1 and 7 workouts a week."] = "Плануйте від 1 до 7 тренувань на тиждень.",
         ["Choose a valid training split."] = "Оберіть наявний тип спліту.",
 
+        [$"Weight must be between 0 and {TrackingRules.MaxLoadKg} kg."] = $"Вага має бути від 0 до {TrackingRules.MaxLoadKg} кг.",
+        [$"Reps must be between 1 and {TrackingRules.MaxReps}."] = $"Повторень має бути від 1 до {TrackingRules.MaxReps}.",
+        [$"Duration must be between 1 and {TrackingRules.MaxDurationSeconds} seconds."] = $"Тривалість має бути від 1 до {TrackingRules.MaxDurationSeconds} секунд.",
+        [$"Intensity must be between 1 and {TrackingRules.MaxIntensity}."] = $"Інтенсивність має бути від 1 до {TrackingRules.MaxIntensity}.",
+        [$"Rest must be between 0 and {TrackingRules.MaxRestSeconds} seconds."] = $"Відпочинок має тривати від 0 до {TrackingRules.MaxRestSeconds} секунд.",
         ["The text contains a character that cannot be stored."] = "Текст містить символ, який неможливо зберегти.",
 
         [InvalidInput] = "Дані запиту некоректні.",

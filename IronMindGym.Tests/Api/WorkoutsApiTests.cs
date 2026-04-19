@@ -8,7 +8,7 @@ namespace IronMindGym.Tests.Api;
 public class WorkoutsApiTests
 {
     [Fact]
-    public async Task SavedWorkoutKeepsItsSetsAndReview()
+    public async Task SavedWorkoutUpdatesTheRecord()
     {
         using var app = new TestApplication();
         using var api = app.Api();
@@ -17,7 +17,7 @@ public class WorkoutsApiTests
 
         await Save(app, api, [new { exerciseId = bench, setTypeId = SetType(app), weightKg = 75.5, reps = 5, restSeconds = 120 }], comment: "");
 
-        Assert.Equal(75.5, app.Query(db => db.Sets.Single().WeightKg));
+        Assert.Equal(75.5, app.Query(db => db.PersonalRecords.Single().MaxWeightKg));
         var review = app.Query(db => db.WorkoutSessions.Select(s => new { s.Rating, s.Notes }).Single());
         Assert.Equal<(int?, string?)>((4, null), (review.Rating, review.Notes));
     }
@@ -25,7 +25,7 @@ public class WorkoutsApiTests
     [Theory]
     [InlineData(ExerciseType.Cardio)]
     [InlineData(ExerciseType.Timed)]
-    public async Task DurationSetsKeepOnlyTheirOwnValues(ExerciseType type)
+    public async Task DurationSetsPersistAndDoNotCreateStrengthRecords(ExerciseType type)
     {
         using var app = new TestApplication();
         using var api = app.Api();
@@ -37,6 +37,7 @@ public class WorkoutsApiTests
         Assert.Equal(90, app.Query(db => db.Sets.Single().DurationSeconds));
         Assert.Equal(type == ExerciseType.Cardio ? 0 : 10, app.Query(db => db.Sets.Single().WeightKg));
         Assert.Equal(0, app.Query(db => db.Sets.Single().Reps));
+        Assert.Equal(0, app.Query(db => db.PersonalRecords.Count()));
     }
 
     [Theory]

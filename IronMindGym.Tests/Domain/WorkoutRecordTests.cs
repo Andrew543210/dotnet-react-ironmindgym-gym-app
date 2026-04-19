@@ -9,7 +9,7 @@ namespace IronMindGym.Tests.Domain;
 public class WorkoutRecordTests
 {
     private static WorkoutLoggingService Logging(IronMindDbContext db) =>
-        new(db, TimeProvider.System);
+        new(db, TimeProvider.System, new PersonalRecordService(db));
 
     private static Task<int> SaveAsync(TestApplication app, params (int Exercise, double Weight, int Reps, int Duration)[] sets) => app.QueryAsync(db =>
         Logging(db).SaveAsync(db.Users.Single().Id, new SaveWorkoutRequest
@@ -52,6 +52,7 @@ public class WorkoutRecordTests
             var blocks = Load(db, id).PerformedExercises.OrderBy(p => p.OrderInWorkout).ToList();
             Assert.Equal([ids[0], ids[1], ids[0], ids[1]], blocks.Select(p => p.ExerciseId));
             Assert.Equal([1, 1, 2, 2], blocks.SelectMany(p => p.Sets).Select(s => s.SetNumber));
+            Assert.Equal(2, db.PersonalRecords.Count());
         });
     }
 }

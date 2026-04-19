@@ -42,6 +42,7 @@ public static class ServiceSetup
         services.AddSingleton(TimeProvider.System);
         services.AddScoped<AthleteCalendars>();
         services.AddScoped<WorkoutLoggingService>();
+        services.AddScoped<PersonalRecordService>();
         services.AddScoped<AccountService>();
         services.AddScoped<SetupService>();
     }

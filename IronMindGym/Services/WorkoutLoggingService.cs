@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 namespace IronMindGym.Services;
 
 // Writes the journal: the finished workout.
-public sealed class WorkoutLoggingService(IronMindDbContext db, TimeProvider clock)
+public sealed class WorkoutLoggingService(IronMindDbContext db, TimeProvider clock, PersonalRecordService records)
 {
     public const int MaxSets = 200;
 
@@ -26,6 +26,8 @@ public sealed class WorkoutLoggingService(IronMindDbContext db, TimeProvider clo
         }
         var session = NewSession(userId, workout, sets);
         db.WorkoutSessions.Add(session);
+        await db.SaveChangesAsync(cancellationToken);
+        await records.RecalculateAsync(userId, session.PerformedExercises.Select(p => p.ExerciseId), cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return session.Id;

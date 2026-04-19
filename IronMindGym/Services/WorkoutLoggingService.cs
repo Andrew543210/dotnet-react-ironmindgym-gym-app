@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace IronMindGym.Services;
 
-// Writes the journal: the finished workout.
+// Writes the journal: the finished workout and its removal.
 public sealed class WorkoutLoggingService(IronMindDbContext db, TimeProvider clock, PersonalRecordService records)
 {
     public const int MaxSets = 200;
@@ -31,6 +31,20 @@ public sealed class WorkoutLoggingService(IronMindDbContext db, TimeProvider clo
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return session.Id;
+    }
+
+    public async Task<bool> DeleteAsync(int userId, int sessionId, CancellationToken cancellationToken)
+    {
+        await using var transaction = await WriteLock.BeginForAthleteAsync(db, userId, cancellationToken);
+        var exerciseIds = await db.PerformedExercises
+            .Where(p => p.WorkoutSessionId == sessionId && p.WorkoutSession.UserId == userId)
+            .Select(p => p.ExerciseId).Distinct().ToListAsync(cancellationToken);
+        if (await db.WorkoutSessions.Where(s => s.Id == sessionId && s.UserId == userId).ExecuteDeleteAsync(cancellationToken) == 0)
+            return false;
+        await records.RecalculateAsync(userId, exerciseIds, cancellationToken);
+        await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return true;
     }
 
     private async Task<List<CheckedSet>> CheckWorkoutAsync(SaveWorkoutRequest workout, CancellationToken cancellationToken)

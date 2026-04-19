@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using IronMindGym.Contracts;
@@ -98,6 +99,25 @@ public class WorkoutsApiTests
         });
 
         Assert.Contains("Choose a valid training day.", await ApiClient.Errors(response));
+    }
+
+    [Fact]
+    public async Task DeletingWorkoutRecalculatesRecordsAndRejectsOtherOwners()
+    {
+        using var app = new TestApplication();
+        using var owner = app.Api();
+        using var stranger = app.Api();
+        await owner.Register();
+        await stranger.Register("stranger");
+        var exercise = app.FirstExerciseId(ExerciseType.StrengthTraining);
+        await Save(app, owner, [new { exerciseId = exercise, setTypeId = SetType(app), weightKg = 60, reps = 8 }]);
+        var heavier = await Save(app, owner, [new { exerciseId = exercise, setTypeId = SetType(app), weightKg = 70, reps = 5 }]);
+
+        Assert.Equal(HttpStatusCode.NotFound, (await stranger.Delete($"/api/workouts/{heavier}")).StatusCode);
+        var responses = await Task.WhenAll(owner.Delete($"/api/workouts/{heavier}"), owner.Delete($"/api/workouts/{heavier}"));
+
+        Assert.Equal([HttpStatusCode.NoContent, HttpStatusCode.NotFound], responses.Select(r => r.StatusCode).Order());
+        Assert.Equal(60, app.Query(db => db.PersonalRecords.Single().MaxWeightKg));
     }
 
     private static int SetType(TestApplication app) => app.Query(db => db.SetTypes.First().Id);

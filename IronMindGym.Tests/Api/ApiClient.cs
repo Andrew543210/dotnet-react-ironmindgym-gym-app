@@ -28,6 +28,8 @@ public sealed class ApiClient(HttpClient http) : IDisposable
 
     public Task<HttpResponseMessage> Post(string url, object? body = null) => Send(HttpMethod.Post, url, body);
 
+    public Task<HttpResponseMessage> Delete(string url) => Send(HttpMethod.Delete, url, null);
+
     public async Task<HttpResponseMessage> Send(HttpMethod method, string url, object? body)
     {
         csrf ??= (await Get<JsonElement>("/api/session/csrf")).GetProperty("token").GetString();

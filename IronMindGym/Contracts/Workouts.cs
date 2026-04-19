@@ -9,6 +9,8 @@ public sealed record SaveWorkoutRequest
 
     public int? SplitDayId { get; init; }
 
+    public Guid? DraftId { get; init; }
+
     [Range(1, 5, ErrorMessage = "Rate the workout from 1 to 5.")]
     public int ReviewRating { get; init; } = 4;
 

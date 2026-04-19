@@ -61,6 +61,27 @@ public class WorkoutsApiTests
     }
 
     [Fact]
+    public async Task RepeatedAndParallelSavesOfOneDraftKeepOneWorkout()
+    {
+        using var app = new TestApplication();
+        using var api = app.Api();
+        await api.Register();
+        var exercise = app.FirstExerciseId(ExerciseType.StrengthTraining);
+        var draftId = Guid.NewGuid();
+        object[] sets = [new { exerciseId = exercise, setTypeId = SetType(app), weightKg = 60, reps = 5, restSeconds = 120 }];
+
+        var first = await Save(app, api, sets, draftId: draftId);
+        var retry = await Save(app, api, sets, draftId: draftId);
+        var parallelDraft = Guid.NewGuid();
+        var parallel = await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => Save(app, api, sets, draftId: parallelDraft)));
+        await Save(app, api, sets, draftId: Guid.NewGuid());
+
+        Assert.Equal(first, retry);
+        Assert.Single(parallel.Distinct());
+        Assert.Equal(3, app.Query(db => db.WorkoutSessions.Count()));
+    }
+
+    [Fact]
     public async Task AnUnknownSplitDayIsRefused()
     {
         using var app = new TestApplication();
@@ -80,7 +101,7 @@ public class WorkoutsApiTests
 
     private static int SetType(TestApplication app) => app.Query(db => db.SetTypes.First().Id);
 
-    private static async Task<int> Save(TestApplication app, ApiClient api, object[] sets, string comment = "Training log")
+    private static async Task<int> Save(TestApplication app, ApiClient api, object[] sets, Guid? draftId = null, string comment = "Training log")
     {
         var response = await api.Post("/api/workouts", new
         {
@@ -88,6 +109,7 @@ public class WorkoutsApiTests
             durationMinutes = 45,
             reviewRating = 4,
             reviewComment = comment,
+            draftId,
             sets
         });
         await ApiClient.Ok(response);

@@ -16,6 +16,14 @@ public sealed class WorkoutLoggingService(IronMindDbContext db, TimeProvider clo
     {
         var sets = await CheckWorkoutAsync(workout, cancellationToken);
         await using var transaction = await WriteLock.BeginForAthleteAsync(db, userId, cancellationToken);
+        if (workout.DraftId is { } draftId)
+        {
+            // A retried save returns the workout it already made.
+            var savedId = await db.WorkoutSessions.Where(s => s.UserId == userId && s.DraftId == draftId)
+                .Select(s => (int?)s.Id).FirstOrDefaultAsync(cancellationToken);
+            if (savedId.HasValue)
+                return savedId.Value;
+        }
         var session = NewSession(userId, workout, sets);
         db.WorkoutSessions.Add(session);
         await db.SaveChangesAsync(cancellationToken);
@@ -54,6 +62,7 @@ public sealed class WorkoutLoggingService(IronMindDbContext db, TimeProvider clo
         {
             UserId = userId,
             SessionDate = clock.UtcNow(),
+            DraftId = workout.DraftId,
             DurationMinutes = workout.DurationMinutes,
             SplitDayId = workout.SplitDayId,
             Rating = workout.ReviewRating,

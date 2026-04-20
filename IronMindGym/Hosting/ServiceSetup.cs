@@ -45,6 +45,7 @@ public static class ServiceSetup
         services.AddScoped<PersonalRecordService>();
         services.AddScoped<AccountService>();
         services.AddScoped<SetupService>();
+        services.AddScoped<ExerciseCatalog>();
     }
 
     public static IServiceCollection AddSessionSecurity(this IServiceCollection services, IWebHostEnvironment environment)

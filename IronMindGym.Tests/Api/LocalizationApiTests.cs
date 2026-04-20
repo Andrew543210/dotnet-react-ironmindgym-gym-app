@@ -1,10 +1,12 @@
 using System.ComponentModel.DataAnnotations;
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using System.Reflection;
 using System.Text.RegularExpressions;
 using IronMindGym.Contracts;
 using IronMindGym.Localization;
+using IronMindGym.Models;
 
 namespace IronMindGym.Tests.Api;
 
@@ -38,6 +40,30 @@ public partial class LocalizationApiTests
         AllTranslated(research, e => e.Title, e => e.TitleUk, "Research titles");
         AllTranslated(research, e => e.Title, e => e.ThesisTextUk, "Research summaries");
         Assert.Empty(exercises.GroupBy(e => e.NameUk).Where(g => g.Count() > 1).Select(g => g.Key));
+    }
+
+    [Fact]
+    public async Task LoggerShowsUkrainianNamesButKeepsEnglishKeys()
+    {
+        using var app = new TestApplication();
+        using var api = app.Api();
+        var upperLower = app.Query(db => db.SplitTypes.Single(s => s.Code == SplitTypeCode.UpperLower).Id);
+        await api.RegisterWithSetup(splitTypeId: upperLower);
+        api.Http.DefaultRequestHeaders.AcceptLanguage.ParseAdd("uk-UA");
+
+        var logger = await api.Get<WorkoutLoggerResponse>("/api/workouts/logger");
+
+        var bench = logger.Exercises.Single(e => e.EnglishName == "Flat Bench Press");
+        Assert.Equal("Жим штанги лежачи", bench.ExerciseName);
+        Assert.Equal("Груди", bench.MuscleGroupName);
+        Assert.Equal("Груди загалом", bench.MuscleSubGroupName);
+        Assert.Contains(logger.Exercises, e => e.MuscleGroupName == "Плечі");
+        Assert.Equal("Робочий", logger.SetTypes[0].Name);
+        var split = Assert.Single(logger.SplitTypes);
+        Assert.Equal("Верх / низ", split.Name);
+        Assert.Equal(["Верх тіла", "Низ тіла"], split.Days.Select(day => day.Name));
+        var names = logger.Exercises.Select(e => e.ExerciseName).ToList();
+        Assert.Equal(names.Order(StringComparer.Create(new CultureInfo("uk"), ignoreCase: true)), names);
     }
 
     [Fact]

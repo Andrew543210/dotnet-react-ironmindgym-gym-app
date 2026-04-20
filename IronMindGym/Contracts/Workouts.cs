@@ -20,6 +20,8 @@ public sealed record SaveWorkoutRequest
     public List<WorkoutSetInput> Sets { get; init; } = [];
 }
 
+public sealed record SplitDayOption(int Id, string Name);
+
 public sealed record WorkoutSetInput
 {
     public int ExerciseId { get; init; }
@@ -30,5 +32,15 @@ public sealed record WorkoutSetInput
     public int Intensity { get; init; }
     public int RestSeconds { get; init; }
 }
+
+public sealed record SplitTypeOption(int Id, string Name, List<SplitDayOption> Days);
+
+public sealed record WorkoutLoggerResponse(
+    string? ActiveSplitTypeName,
+    int? ActiveSplitTypeId,
+    List<SplitTypeOption> SplitTypes,
+    List<OptionResponse> SetTypes,
+    int DefaultSetTypeId,
+    List<ExerciseCatalogItem> Exercises);
 
 public sealed record SavedWorkoutResponse(int Id);

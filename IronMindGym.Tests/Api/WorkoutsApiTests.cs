@@ -120,6 +120,24 @@ public class WorkoutsApiTests
         Assert.Equal(60, app.Query(db => db.PersonalRecords.Single().MaxWeightKg));
     }
 
+    [Fact]
+    public async Task LoggerOffersThePlanSplitItsDaysAndWorkingSetsFirst()
+    {
+        using var app = new TestApplication();
+        using var api = app.Api();
+        var upperLower = app.Query(db => db.SplitTypes.Single(s => s.Code == SplitTypeCode.UpperLower).Id);
+        await api.RegisterWithSetup(splitTypeId: upperLower);
+
+        var logger = await api.Get<WorkoutLoggerResponse>("/api/workouts/logger");
+
+        var split = Assert.Single(logger.SplitTypes);
+        Assert.Equal(upperLower, logger.ActiveSplitTypeId);
+        Assert.Equal(["Upper", "Lower"], split.Days.Select(day => day.Name));
+        Assert.Equal("Working", logger.SetTypes[0].Name);
+        Assert.Equal(logger.SetTypes[0].Id, logger.DefaultSetTypeId);
+        Assert.Equal(app.Query(db => db.Exercises.Count()), logger.Exercises.Count);
+    }
+
     private static int SetType(TestApplication app) => app.Query(db => db.SetTypes.First().Id);
 
     private static async Task<int> Save(TestApplication app, ApiClient api, object[] sets, Guid? draftId = null, string comment = "Training log")

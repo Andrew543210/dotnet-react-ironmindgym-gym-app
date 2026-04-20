@@ -9,7 +9,7 @@ namespace IronMindGym.Tests.Domain;
 public class WorkoutRecordTests
 {
     private static WorkoutLoggingService Logging(IronMindDbContext db) =>
-        new(db, TimeProvider.System, new PersonalRecordService(db));
+        new(db, TimeProvider.System, new ExerciseCatalog(db), new PersonalRecordService(db));
 
     private static async Task<bool> DeleteAsync(IronMindDbContext db, int workoutId) =>
         await Logging(db).DeleteAsync(db.Users.Single().Id, workoutId, CancellationToken.None);

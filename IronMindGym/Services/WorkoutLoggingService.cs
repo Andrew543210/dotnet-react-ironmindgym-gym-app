@@ -1,16 +1,43 @@
 using IronMindGym.Contracts;
 using IronMindGym.Data;
+using IronMindGym.Localization;
 using IronMindGym.Models;
 using Microsoft.EntityFrameworkCore;
 
 namespace IronMindGym.Services;
 
-// Writes the journal: the finished workout and its removal.
-public sealed class WorkoutLoggingService(IronMindDbContext db, TimeProvider clock, PersonalRecordService records)
+// Writes the journal: what the logger needs to start, the finished workout and its removal.
+public sealed class WorkoutLoggingService(IronMindDbContext db, TimeProvider clock, ExerciseCatalog catalog, PersonalRecordService records)
 {
     public const int MaxSets = 200;
 
     private sealed record CheckedSet(WorkoutSetInput Input, TrackedResult Result);
+
+    public async Task<WorkoutLoggerResponse> OptionsAsync(int userId, CancellationToken cancellationToken)
+    {
+        var activePlan = await db.WorkoutPlans.AsNoTracking()
+            .Where(p => p.UserId == userId)
+            .Select(p => new { p.SplitTypeId, Name = Localized.Pick(p.SplitType.Name, p.SplitType.NameUk) })
+            .FirstOrDefaultAsync(cancellationToken);
+        var splits = await db.SplitTypes.AsNoTracking()
+            .Where(s => activePlan == null || s.Id == activePlan.SplitTypeId)
+            .Select(s => new { s.Id, s.Name, s.NameUk, Days = s.Days.OrderBy(d => d.Position).Select(d => new { d.Id, d.Name, d.NameUk }).ToList() })
+            .ToListAsync(cancellationToken);
+        var setTypes = await db.SetTypes.AsNoTracking().Select(s => new { s.Id, s.Code, s.Name, s.NameUk }).ToListAsync(cancellationToken);
+        var defaultSetTypeId = setTypes.FirstOrDefault(s => s.Code == SetTypeCode.Working)?.Id ?? setTypes.FirstOrDefault()?.Id ?? 0;
+        return new WorkoutLoggerResponse(
+            activePlan?.Name,
+            activePlan?.SplitTypeId,
+            splits
+                .Select(s => new SplitTypeOption(s.Id, Localized.Pick(s.Name, s.NameUk),
+                    s.Days.Select(d => new SplitDayOption(d.Id, Localized.Pick(d.Name, d.NameUk))).ToList()))
+                .OrderBy(s => s.Name, Localized.Order)
+                .ToList(),
+            setTypes.Select(s => new OptionResponse(s.Id, Localized.Pick(s.Name, s.NameUk)))
+                .OrderBy(s => s.Id == defaultSetTypeId ? 0 : 1).ThenBy(s => s.Name, Localized.Order).ToList(),
+            defaultSetTypeId,
+            await catalog.ItemsAsync(cancellationToken));
+    }
 
     public async Task<int> SaveAsync(int userId, SaveWorkoutRequest workout, CancellationToken cancellationToken)
     {

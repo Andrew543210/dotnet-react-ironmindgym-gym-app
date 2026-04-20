@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 namespace IronMindGym.Services;
 
 // Writes the journal: what the logger needs to start, the finished workout and its removal.
-public sealed class WorkoutLoggingService(IronMindDbContext db, TimeProvider clock, ExerciseCatalog catalog, PersonalRecordService records)
+public sealed class WorkoutLoggingService(IronMindDbContext db, TimeProvider clock, AthleteCalendars calendars, ExerciseCatalog catalog, PersonalRecordService records)
 {
     public const int MaxSets = 200;
 
@@ -37,6 +37,23 @@ public sealed class WorkoutLoggingService(IronMindDbContext db, TimeProvider clo
                 .OrderBy(s => s.Id == defaultSetTypeId ? 0 : 1).ThenBy(s => s.Name, Localized.Order).ToList(),
             defaultSetTypeId,
             await catalog.ItemsAsync(cancellationToken));
+    }
+
+    public async Task<PreviousSetResponse?> PreviousSetAsync(int userId, int exerciseId, CancellationToken cancellationToken)
+    {
+        var previous = await db.Sets.AsNoTracking()
+            .Where(s => s.PerformedExercise.ExerciseId == exerciseId && s.PerformedExercise.WorkoutSession.UserId == userId)
+            .OrderByDescending(s => s.PerformedExercise.WorkoutSession.SessionDate)
+            .ThenByDescending(s => s.PerformedExercise.WorkoutSessionId)
+            .ThenByDescending(s => s.PerformedExercise.OrderInWorkout)
+            .ThenByDescending(s => s.SetNumber)
+            .Select(s => new { s.WeightKg, s.Reps, s.DurationSeconds, s.Intensity, s.RestSeconds, s.SetTypeId, Date = s.PerformedExercise.WorkoutSession.SessionDate })
+            .FirstOrDefaultAsync(cancellationToken);
+        if (previous is null)
+            return null;
+        var calendar = await calendars.ForAsync(userId, cancellationToken);
+        return new PreviousSetResponse(previous.WeightKg, previous.Reps, previous.DurationSeconds, previous.Intensity,
+            previous.RestSeconds, previous.SetTypeId, calendar.DayOf(previous.Date));
     }
 
     public async Task<int> SaveAsync(int userId, SaveWorkoutRequest workout, CancellationToken cancellationToken)

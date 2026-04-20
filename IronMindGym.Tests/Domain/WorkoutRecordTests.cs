@@ -8,8 +8,11 @@ namespace IronMindGym.Tests.Domain;
 
 public class WorkoutRecordTests
 {
-    private static WorkoutLoggingService Logging(IronMindDbContext db) =>
-        new(db, TimeProvider.System, new ExerciseCatalog(db), new PersonalRecordService(db));
+    private static WorkoutLoggingService Logging(IronMindDbContext db)
+    {
+        var calendars = new AthleteCalendars(db, TimeProvider.System);
+        return new(db, TimeProvider.System, calendars, new ExerciseCatalog(db), new PersonalRecordService(db));
+    }
 
     private static async Task<bool> DeleteAsync(IronMindDbContext db, int workoutId) =>
         await Logging(db).DeleteAsync(db.Users.Single().Id, workoutId, CancellationToken.None);

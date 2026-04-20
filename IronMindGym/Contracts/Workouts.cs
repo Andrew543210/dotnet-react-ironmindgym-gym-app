@@ -43,4 +43,6 @@ public sealed record WorkoutLoggerResponse(
     int DefaultSetTypeId,
     List<ExerciseCatalogItem> Exercises);
 
+public sealed record PreviousSetResponse(double WeightKg, int Reps, int DurationSeconds, int Intensity, int RestSeconds, int SetTypeId, DateOnly LocalDate);
+
 public sealed record SavedWorkoutResponse(int Id);

@@ -121,6 +121,31 @@ public class WorkoutsApiTests
     }
 
     [Fact]
+    public async Task PreviousSetReturnsLastSetFromOwnLatestWorkoutOnly()
+    {
+        using var app = new TestApplication();
+        using var owner = app.Api();
+        using var other = app.Api();
+        await owner.Register();
+        await other.Register("other");
+        var exercise = app.FirstExerciseId(ExerciseType.StrengthTraining);
+        var route = $"/api/workouts/previous-set?exerciseId={exercise}";
+        Assert.Equal(HttpStatusCode.NoContent, (await owner.Http.GetAsync(route)).StatusCode);
+
+        await Save(app, owner, [
+            new { exerciseId = exercise, setTypeId = SetType(app), weightKg = 50, reps = 10, restSeconds = 90 },
+            new { exerciseId = exercise, setTypeId = SetType(app), weightKg = 45, reps = 12, restSeconds = 120 }]);
+
+        var previous = await owner.Get<PreviousSetResponse>(route);
+        Assert.Equal((45, 12, 120), (previous.WeightKg, previous.Reps, previous.RestSeconds));
+        Assert.Equal(DateOnly.FromDateTime(DateTime.UtcNow), previous.LocalDate);
+        Assert.Equal(HttpStatusCode.NoContent, (await other.Http.GetAsync(route)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await owner.Http.GetAsync("/api/workouts/previous-set?exerciseId=999999")).StatusCode);
+        using var anonymous = app.Api();
+        Assert.Equal(HttpStatusCode.Unauthorized, (await anonymous.Http.GetAsync(route)).StatusCode);
+    }
+
+    [Fact]
     public async Task LoggerOffersThePlanSplitItsDaysAndWorkingSetsFirst()
     {
         using var app = new TestApplication();

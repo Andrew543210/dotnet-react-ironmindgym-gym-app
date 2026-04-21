@@ -8,11 +8,15 @@ public static class WorkoutEndpoints
     public static void MapWorkouts(this IEndpointRouteBuilder api)
     {
         var workouts = api.MapGroup("/workouts").WithTags("Workouts");
+        workouts.MapGet("", History);
         workouts.MapPost("", Save).LimitWorkoutSize();
         workouts.MapGet("/logger", Logger);
         workouts.MapGet("/previous-set", PreviousSet);
         workouts.MapDelete("/{id:int}", Delete);
     }
+
+    private static Task<WorkoutHistoryResponse> History(CurrentUser me, WorkoutHistoryService history, CancellationToken cancellationToken, int page = 1) =>
+        history.ListAsync(me.Id, page, cancellationToken);
 
     private static async Task<SavedWorkoutResponse> Save(SaveWorkoutRequest request, CurrentUser me, WorkoutLoggingService logging, CancellationToken cancellationToken) =>
         new(await logging.SaveAsync(me.Id, request, cancellationToken));

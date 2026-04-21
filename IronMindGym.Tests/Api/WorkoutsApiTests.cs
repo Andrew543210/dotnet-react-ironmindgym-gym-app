@@ -121,6 +121,26 @@ public class WorkoutsApiTests
     }
 
     [Fact]
+    public async Task HistoryOffersAnOlderPageOnlyWhenOneExists()
+    {
+        using var app = new TestApplication();
+        using var api = app.Api();
+        await api.Register();
+        var userId = app.Query(db => db.Users.Single().Id);
+        AddSessions(app, userId, 20);
+
+        Assert.False((await api.Get<WorkoutHistoryResponse>("/api/workouts")).HasOlderSessions);
+        AddSessions(app, userId, 1);
+        var first = await api.Get<WorkoutHistoryResponse>("/api/workouts");
+        var second = await api.Get<WorkoutHistoryResponse>("/api/workouts?page=2");
+
+        Assert.True(first.HasOlderSessions);
+        Assert.Equal(20, first.Sessions.Count);
+        Assert.False(second.HasOlderSessions);
+        Assert.Single(second.Sessions);
+    }
+
+    [Fact]
     public async Task PreviousSetReturnsLastSetFromOwnLatestWorkoutOnly()
     {
         using var app = new TestApplication();
@@ -179,4 +199,11 @@ public class WorkoutsApiTests
         await ApiClient.Ok(response);
         return (await response.Content.ReadFromJsonAsync<SavedWorkoutResponse>(ApiClient.Json))!.Id;
     }
+
+    private static void AddSessions(TestApplication app, int userId, int count) => app.Query(db =>
+    {
+        for (var i = 0; i < count; i++)
+            db.WorkoutSessions.Add(new WorkoutSession { UserId = userId, SessionDate = DateTime.UtcNow.AddDays(-i - 1), DurationMinutes = 40 });
+        return db.SaveChanges();
+    });
 }

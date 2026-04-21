@@ -33,6 +33,16 @@ public sealed record WorkoutSetInput
     public int RestSeconds { get; init; }
 }
 
+public sealed record WorkoutSessionListItem
+{
+    public int Id { get; init; }
+    public DateTime SessionDate { get; init; }
+    public string Name { get; init; } = string.Empty;
+    public int DurationMinutes { get; init; }
+}
+
+public sealed record WorkoutHistoryResponse(List<WorkoutSessionListItem> Sessions, int Page, bool HasOlderSessions);
+
 public sealed record SplitTypeOption(int Id, string Name, List<SplitDayOption> Days);
 
 public sealed record WorkoutLoggerResponse(

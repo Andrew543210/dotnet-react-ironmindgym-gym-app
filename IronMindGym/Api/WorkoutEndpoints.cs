@@ -12,6 +12,7 @@ public static class WorkoutEndpoints
         workouts.MapPost("", Save).LimitWorkoutSize();
         workouts.MapGet("/logger", Logger);
         workouts.MapGet("/previous-set", PreviousSet);
+        workouts.MapGet("/{id:int}", Details);
         workouts.MapDelete("/{id:int}", Delete);
     }
 
@@ -27,6 +28,9 @@ public static class WorkoutEndpoints
     private static async Task<Results<Ok<PreviousSetResponse>, NoContent>> PreviousSet(int exerciseId,
         CurrentUser me, WorkoutLoggingService logging, CancellationToken cancellationToken) =>
         await logging.PreviousSetAsync(me.Id, exerciseId, cancellationToken) is { } previous ? TypedResults.Ok(previous) : TypedResults.NoContent();
+
+    private static async Task<Results<Ok<WorkoutDetailsResponse>, NotFound>> Details(int id, CurrentUser me, WorkoutHistoryService history, CancellationToken cancellationToken) =>
+        await history.DetailsAsync(me.Id, id, cancellationToken) is { } details ? TypedResults.Ok(details) : TypedResults.NotFound();
 
     private static async Task<Results<NoContent, NotFound>> Delete(int id, CurrentUser me, WorkoutLoggingService logging, CancellationToken cancellationToken) =>
         await logging.DeleteAsync(me.Id, id, cancellationToken) ? TypedResults.NoContent() : TypedResults.NotFound();

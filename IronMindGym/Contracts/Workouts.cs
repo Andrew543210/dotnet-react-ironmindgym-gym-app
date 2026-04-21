@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using IronMindGym.Models;
 
 namespace IronMindGym.Contracts;
 
@@ -56,3 +57,17 @@ public sealed record WorkoutLoggerResponse(
 public sealed record PreviousSetResponse(double WeightKg, int Reps, int DurationSeconds, int Intensity, int RestSeconds, int SetTypeId, DateOnly LocalDate);
 
 public sealed record SavedWorkoutResponse(int Id);
+
+public sealed record WorkoutSetResponse(int SetNumber, string SetTypeName, double WeightKg, int Reps, int DurationSeconds, int Intensity, int RestSeconds);
+
+public sealed record PerformedExerciseResponse(string ExerciseName, ExerciseType ExerciseType, List<WorkoutSetResponse> Sets);
+
+public sealed record WorkoutDetailsResponse(
+    int Id,
+    string Name,
+    DateTime SessionDate,
+    int DurationMinutes,
+    int? Rating,
+    string? Notes,
+    List<PerformedExerciseResponse> Exercises,
+    double AverageRestSeconds);

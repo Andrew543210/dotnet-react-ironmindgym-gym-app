@@ -67,6 +67,38 @@ public partial class LocalizationApiTests
     }
 
     [Fact]
+    public async Task WorkoutIsSavedInEnglishAndShownInTheRequestLanguage()
+    {
+        using var app = new TestApplication();
+        using var api = app.Api();
+        await api.Register();
+        api.Http.DefaultRequestHeaders.AcceptLanguage.ParseAdd("uk");
+        var bench = app.ExerciseId("Flat Bench Press");
+        var working = app.Query(db => db.SetTypes.Single(s => s.Code == SetTypeCode.Working).Id);
+
+        var response = await api.Post("/api/workouts", new
+        {
+            splitDayId = app.Query(db => db.SplitDays.Single(d => d.Code == "LEGS").Id),
+            durationMinutes = 45,
+            reviewRating = 4,
+            sets = new[] { new { exerciseId = bench, setTypeId = working, weightKg = 60, reps = 5 } }
+        });
+        await ApiClient.Ok(response);
+        var id = (await response.Content.ReadFromJsonAsync<SavedWorkoutResponse>(ApiClient.Json))!.Id;
+
+        Assert.Equal("LEGS", app.Query(db => db.WorkoutSessions.Select(s => s.SplitDay!.Code).Single()));
+        var details = await api.Get<WorkoutDetailsResponse>($"/api/workouts/{id}");
+        Assert.Equal("День ніг", details.Name);
+        Assert.Equal("Жим штанги лежачи", Assert.Single(details.Exercises).ExerciseName);
+        Assert.Equal("Робочий", details.Exercises[0].Sets[0].SetTypeName);
+        Assert.Equal("День ніг", Assert.Single((await api.Get<WorkoutHistoryResponse>("/api/workouts")).Sessions).Name);
+
+        api.Http.DefaultRequestHeaders.AcceptLanguage.Clear();
+        api.Http.DefaultRequestHeaders.AcceptLanguage.ParseAdd("en");
+        Assert.Equal("Legs day", (await api.Get<WorkoutDetailsResponse>($"/api/workouts/{id}")).Name);
+    }
+
+    [Fact]
     public void EveryValidationRuleOfTheApiHasAMessageWithAUkrainianTranslation()
     {
         var rules = typeof(SessionResponse).Assembly.GetTypes()

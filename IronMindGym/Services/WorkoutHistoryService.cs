@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 namespace IronMindGym.Services;
 
 // Reads the journal: the list of finished workouts and one workout with its results.
-public sealed class WorkoutHistoryService(IronMindDbContext db)
+public sealed class WorkoutHistoryService(IronMindDbContext db, AthleteCalendars calendars)
 {
     private const int PageSize = 20;
 
@@ -43,6 +43,7 @@ public sealed class WorkoutHistoryService(IronMindDbContext db)
             session.Notes,
             session.PerformedExercises.OrderBy(p => p.OrderInWorkout).Select(Describe).ToList(),
             sets.Count > 0 ? Math.Round(sets.Average(s => s.RestSeconds), 1) : 0,
+            await RemainingThisWeekAsync(userId, cancellationToken),
             await BuildExerciseStatsAsync(session, cancellationToken));
     }
 
@@ -53,6 +54,13 @@ public sealed class WorkoutHistoryService(IronMindDbContext db)
             .Select(s => new WorkoutSetResponse(s.SetNumber, Localized.Pick(s.SetType.Name, s.SetType.NameUk),
                 s.WeightKg, s.Reps, s.DurationSeconds, s.Intensity, s.RestSeconds))
             .ToList());
+
+    private async Task<int> RemainingThisWeekAsync(int userId, CancellationToken cancellationToken)
+    {
+        var calendar = await calendars.ForAsync(userId, cancellationToken);
+        var planned = await db.WorkoutPlans.WorkoutsPerWeekAsync(userId, cancellationToken);
+        return Math.Max(planned - await db.WorkoutSessions.WorkoutsThisWeekAsync(userId, calendar, cancellationToken), 0);
+    }
 
     // Compared with the best load logged before this workout, so later workouts never change it.
     public async Task<List<ExerciseWorkoutSummary>> BuildExerciseStatsAsync(WorkoutSession session, CancellationToken cancellationToken)

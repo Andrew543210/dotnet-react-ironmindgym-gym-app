@@ -81,4 +81,5 @@ public sealed record WorkoutDetailsResponse(
     string? Notes,
     List<PerformedExerciseResponse> Exercises,
     double AverageRestSeconds,
+    int? RemainingWorkoutsThisWeek,
     List<ExerciseWorkoutSummary> ExerciseStats);

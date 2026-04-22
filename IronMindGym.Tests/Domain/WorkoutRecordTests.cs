@@ -18,7 +18,7 @@ public class WorkoutRecordTests
         await Logging(db).DeleteAsync(db.Users.Single().Id, workoutId, CancellationToken.None);
 
     private static Task<List<ExerciseWorkoutSummary>> StatsAsync(IronMindDbContext db, int workoutId) =>
-        new WorkoutHistoryService(db)
+        new WorkoutHistoryService(db, new AthleteCalendars(db, TimeProvider.System))
             .BuildExerciseStatsAsync(Load(db, workoutId), CancellationToken.None);
 
     private static Task<int> SaveAsync(TestApplication app, params (int Exercise, double Weight, int Reps, int Duration)[] sets) => app.QueryAsync(db =>

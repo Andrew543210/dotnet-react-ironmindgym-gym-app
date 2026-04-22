@@ -42,7 +42,8 @@ public sealed class WorkoutHistoryService(IronMindDbContext db)
             session.Rating,
             session.Notes,
             session.PerformedExercises.OrderBy(p => p.OrderInWorkout).Select(Describe).ToList(),
-            sets.Count > 0 ? Math.Round(sets.Average(s => s.RestSeconds), 1) : 0);
+            sets.Count > 0 ? Math.Round(sets.Average(s => s.RestSeconds), 1) : 0,
+            await BuildExerciseStatsAsync(session, cancellationToken));
     }
 
     private static PerformedExerciseResponse Describe(PerformedExercise performed) => new(
@@ -52,4 +53,40 @@ public sealed class WorkoutHistoryService(IronMindDbContext db)
             .Select(s => new WorkoutSetResponse(s.SetNumber, Localized.Pick(s.SetType.Name, s.SetType.NameUk),
                 s.WeightKg, s.Reps, s.DurationSeconds, s.Intensity, s.RestSeconds))
             .ToList());
+
+    // Compared with the best load logged before this workout, so later workouts never change it.
+    public async Task<List<ExerciseWorkoutSummary>> BuildExerciseStatsAsync(WorkoutSession session, CancellationToken cancellationToken)
+    {
+        var exerciseIds = session.PerformedExercises.Select(p => p.ExerciseId).Distinct().ToList();
+        var previousRecords = await db.Sets.AsNoTracking()
+            .Where(s => s.PerformedExercise.WorkoutSession.UserId == session.UserId
+                && exerciseIds.Contains(s.PerformedExercise.ExerciseId)
+                && s.PerformedExercise.Exercise.Type == ExerciseType.StrengthTraining
+                && (s.PerformedExercise.WorkoutSession.SessionDate < session.SessionDate
+                    || (s.PerformedExercise.WorkoutSession.SessionDate == session.SessionDate
+                        && s.PerformedExercise.WorkoutSessionId < session.Id)))
+            .GroupBy(s => s.PerformedExercise.ExerciseId)
+            .Select(g => new { ExerciseId = g.Key, Weight = g.Max(s => s.WeightKg) })
+            .ToDictionaryAsync(x => x.ExerciseId, x => x.Weight, cancellationToken);
+        return session.PerformedExercises.OrderBy(p => p.OrderInWorkout).GroupBy(p => p.ExerciseId)
+            .Select(group => Summarize(group, previousRecords.GetValueOrDefault(group.Key)))
+            .ToList();
+    }
+
+    private static ExerciseWorkoutSummary Summarize(IEnumerable<PerformedExercise> blocks, double previousBestKg)
+    {
+        var exercise = blocks.First().Exercise;
+        var sets = blocks.SelectMany(p => p.Sets).ToList();
+        var heaviest = sets.Max(s => s.WeightKg);
+        var tracksLoad = exercise.Type == ExerciseType.StrengthTraining;
+        return new ExerciseWorkoutSummary
+        {
+            ExerciseName = Localized.Pick(exercise.Name, exercise.NameUk),
+            SetsCount = sets.Count,
+            TracksLoad = tracksLoad,
+            HeaviestLoadKg = heaviest,
+            PercentOfPreviousBest = tracksLoad && previousBestKg > 0 ? Math.Round(heaviest / previousBestKg * 100, 1) : null,
+            IsNewRecord = tracksLoad && heaviest > 0 && heaviest > previousBestKg
+        };
+    }
 }

@@ -34,6 +34,16 @@ public sealed record WorkoutSetInput
     public int RestSeconds { get; init; }
 }
 
+public sealed record ExerciseWorkoutSummary
+{
+    public string ExerciseName { get; init; } = string.Empty;
+    public int SetsCount { get; init; }
+    public bool TracksLoad { get; init; }
+    public double HeaviestLoadKg { get; init; }
+    public double? PercentOfPreviousBest { get; init; }
+    public bool IsNewRecord { get; init; }
+}
+
 public sealed record WorkoutSessionListItem
 {
     public int Id { get; init; }
@@ -70,4 +80,5 @@ public sealed record WorkoutDetailsResponse(
     int? Rating,
     string? Notes,
     List<PerformedExerciseResponse> Exercises,
-    double AverageRestSeconds);
+    double AverageRestSeconds,
+    List<ExerciseWorkoutSummary> ExerciseStats);

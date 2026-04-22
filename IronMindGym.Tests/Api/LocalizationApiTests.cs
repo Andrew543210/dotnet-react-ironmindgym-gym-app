@@ -91,6 +91,7 @@ public partial class LocalizationApiTests
         Assert.Equal("День ніг", details.Name);
         Assert.Equal("Жим штанги лежачи", Assert.Single(details.Exercises).ExerciseName);
         Assert.Equal("Робочий", details.Exercises[0].Sets[0].SetTypeName);
+        Assert.Equal("Жим штанги лежачи", Assert.Single(details.ExerciseStats).ExerciseName);
         Assert.Equal("День ніг", Assert.Single((await api.Get<WorkoutHistoryResponse>("/api/workouts")).Sessions).Name);
 
         api.Http.DefaultRequestHeaders.AcceptLanguage.Clear();

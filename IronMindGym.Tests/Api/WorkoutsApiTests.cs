@@ -26,6 +26,7 @@ public class WorkoutsApiTests
         var details = JsonSerializer.Deserialize<WorkoutDetailsResponse>(json, ApiClient.Json)!;
         Assert.Null(details.Notes);
         Assert.Equal(75.5, Assert.Single(Assert.Single(details.Exercises).Sets).WeightKg);
+        Assert.True(Assert.Single(details.ExerciseStats).IsNewRecord);
         Assert.DoesNotContain("passwordHash", json, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("securityStamp", json, StringComparison.OrdinalIgnoreCase);
     }

@@ -11,6 +11,8 @@ public sealed class AthleteCalendar(TimeZoneInfo zone, TimeProvider clock)
 
     public DateOnly Today => DayOf(UtcNow);
 
+    public DateTime MonthAgoUtc => UtcNow.AddDays(-30);
+
     public DateTime CurrentWeekStartUtc => WeekStartUtc(UtcNow);
 
     public string IanaZoneId => TimeZoneInfo.TryConvertWindowsIdToIanaId(Zone.Id, out var iana) ? iana : Zone.Id;

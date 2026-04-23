@@ -11,7 +11,7 @@ public class WorkoutRecordTests
     private static WorkoutLoggingService Logging(IronMindDbContext db)
     {
         var calendars = new AthleteCalendars(db, TimeProvider.System);
-        return new(db, TimeProvider.System, calendars, new ExerciseCatalog(db), new PersonalRecordService(db));
+        return new(db, TimeProvider.System, calendars, new ExerciseCatalog(db), new PersonalRecordService(db), new AchievementService(db, calendars));
     }
 
     private static async Task<bool> DeleteAsync(IronMindDbContext db, int workoutId) =>

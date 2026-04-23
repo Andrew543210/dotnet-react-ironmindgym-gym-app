@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace IronMindGym.Services;
 
-public sealed class SetupService(IronMindDbContext db, AthleteCalendars calendars)
+public sealed class SetupService(IronMindDbContext db, AthleteCalendars calendars, AchievementService achievements)
 {
     public async Task<SetupFormResponse> FormAsync(int userId, CancellationToken cancellationToken) =>
         new(await SplitTypesAsync(cancellationToken), await AthleteSetup.IsCompleteAsync(db, userId, cancellationToken));
@@ -28,6 +28,7 @@ public sealed class SetupService(IronMindDbContext db, AthleteCalendars calendar
         await AthleteSetup.SaveWeighInAsync(db, userId, request.WeightKg, calendars.InZone(user.Profile.TimeZone).Today, cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
         calendars.Forget(userId);
+        await achievements.AwardEarnedAsync(userId, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
     }
 }

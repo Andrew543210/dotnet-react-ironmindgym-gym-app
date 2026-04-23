@@ -31,6 +31,8 @@ public sealed class AchievementDefinition
 
 public static class AchievementCatalog
 {
+    public const int LongWorkoutMinutes = 60;
+
     public static IReadOnlyList<AchievementDefinition> All { get; } =
     [
         new() { Code = "WORKOUT_001", Name = "First Step", NameUk = "Перший крок", ConditionDescription = "Complete 1 workout", ConditionDescriptionUk = "Завершіть 1 тренування", MetricType = AchievementMetricType.WorkoutsCompleted, TargetValue = 1 },

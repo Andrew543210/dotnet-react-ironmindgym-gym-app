@@ -61,4 +61,14 @@ public class AthleteCalendarTests
         Assert.Equal(new DateTime(2026, 11, 22, 22, 0, 0), kyiv.CurrentWeekStartUtc);
         Assert.Equal(new DateOnly(2026, 11, 22), AthleteCalendar.InZone(null, clock).Today);
     }
+
+    private static readonly int[] StreakDays = [1, 2, 2, 3, 5, 6];
+
+    [Fact]
+    public void TheLongestStreakCountsConsecutiveCalendarDays()
+    {
+        Assert.Equal(3, AthleteCalendar.LongestStreak(StreakDays.Select(d => new DateOnly(2026, 11, d))));
+        Assert.Equal(1, AthleteCalendar.LongestStreak([new DateOnly(2026, 11, 1)]));
+        Assert.Equal(0, AthleteCalendar.LongestStreak([]));
+    }
 }

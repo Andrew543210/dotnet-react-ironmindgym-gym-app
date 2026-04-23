@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 namespace IronMindGym.Services;
 
 // Writes the journal: what the logger needs to start, the finished workout and its removal.
-public sealed class WorkoutLoggingService(IronMindDbContext db, TimeProvider clock, AthleteCalendars calendars, ExerciseCatalog catalog, PersonalRecordService records)
+public sealed class WorkoutLoggingService(IronMindDbContext db, TimeProvider clock, AthleteCalendars calendars, ExerciseCatalog catalog, PersonalRecordService records, AchievementService achievements)
 {
     public const int MaxSets = 200;
 
@@ -73,6 +73,7 @@ public sealed class WorkoutLoggingService(IronMindDbContext db, TimeProvider clo
         await db.SaveChangesAsync(cancellationToken);
         await records.RecalculateAsync(userId, session.PerformedExercises.Select(p => p.ExerciseId), cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
+        await achievements.AwardEarnedAsync(userId, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return session.Id;
     }

@@ -52,6 +52,7 @@ public class SeedingTests
             Assert.Equal(PostgresErrorCodes.RestrictViolation, refused.SqlState);
             Assert.Throws<PostgresException>(() => db.SetTypes.ExecuteDelete());
             Assert.Throws<PostgresException>(() => db.SplitTypes.ExecuteDelete());
+            Assert.Throws<PostgresException>(() => db.Achievements.ExecuteDelete());
             Assert.Equal(1, db.WorkoutSessions.Count());
             return true;
         });

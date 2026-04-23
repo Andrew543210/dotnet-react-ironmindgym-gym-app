@@ -36,6 +36,9 @@ public partial class LocalizationApiTests
         AllTranslated(app.Query(db => db.SplitDays.ToList()), e => e.Name, e => e.NameUk, "Split days");
         AllTranslated(app.Query(db => db.SplitDays.ToList()), e => e.WorkoutName, e => e.WorkoutNameUk, "Workout titles");
         AllTranslated(app.Query(db => db.Ranks.ToList()), e => e.Name, e => e.NameUk, "Ranks");
+        var awards = app.Query(db => db.Achievements.ToList());
+        AllTranslated(awards, e => e.Name, e => e.NameUk, "Awards");
+        AllTranslated(awards, e => e.Name, e => e.ConditionDescriptionUk, "Award conditions");
         var research = app.Query(db => db.ResearchItems.ToList());
         AllTranslated(research, e => e.Title, e => e.TitleUk, "Research titles");
         AllTranslated(research, e => e.Title, e => e.ThesisTextUk, "Research summaries");

@@ -15,7 +15,26 @@ public static class DataSeeder
         await EnsureRankLadderAsync(db, cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
         await EnsureResearchFeedAsync(db, cancellationToken);
+        await EnsureAchievementsAsync(db, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+    }
+
+    private static async Task EnsureAchievementsAsync(IronMindDbContext db, CancellationToken cancellationToken)
+    {
+        var existing = await db.Achievements.ToDictionaryAsync(a => a.Code, cancellationToken);
+        foreach (var award in AchievementCatalog.All)
+        {
+            if (!existing.TryGetValue(award.Code, out var achievement))
+            {
+                achievement = new Achievement { Code = award.Code };
+                db.Achievements.Add(achievement);
+            }
+            achievement.Name = award.Name;
+            achievement.NameUk = award.NameUk;
+            achievement.ConditionDescription = award.ConditionDescription;
+            achievement.ConditionDescriptionUk = award.ConditionDescriptionUk;
+        }
+        await db.SaveChangesAsync(cancellationToken);
     }
 
     private static async Task EnsureSplitTypesAsync(IronMindDbContext db, CancellationToken cancellationToken)

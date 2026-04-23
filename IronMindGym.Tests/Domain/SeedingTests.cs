@@ -15,12 +15,13 @@ public class SeedingTests
         using var app = new TestApplication();
         await app.ExecuteAsync(async db =>
         {
-            var counts = (db.Exercises.Count(), db.Ranks.Count(), db.ResearchItems.Count());
+            var counts = (db.Exercises.Count(), db.Ranks.Count(), db.ResearchItems.Count(), db.Achievements.Count());
 
             await DataSeeder.SeedAsync(db, CancellationToken.None);
 
-            Assert.Equal(counts, (db.Exercises.Count(), db.Ranks.Count(), db.ResearchItems.Count()));
+            Assert.Equal(counts, (db.Exercises.Count(), db.Ranks.Count(), db.ResearchItems.Count(), db.Achievements.Count()));
             Assert.Equal(ExerciseCatalogSeeder.Definitions().Count, db.Exercises.Count());
+            Assert.Equal(AchievementCatalog.All.Count, db.Achievements.Count());
             Assert.Equal(StrengthRanks.Ladder.Length, db.Ranks.Count());
             Assert.Equal(ReferenceData.ResearchNotes.Length, db.ResearchItems.Count());
             Assert.All(db.ResearchItems.ToList(), r => Assert.StartsWith("https://", r.SourceUrl, StringComparison.Ordinal));

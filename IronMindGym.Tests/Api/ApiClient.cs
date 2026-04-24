@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -27,6 +28,8 @@ public sealed class ApiClient(HttpClient http) : IDisposable
     }
 
     public Task<HttpResponseMessage> Post(string url, object? body = null) => Send(HttpMethod.Post, url, body);
+
+    public Task<HttpResponseMessage> Put(string url, object? body = null) => Send(HttpMethod.Put, url, body);
 
     public Task<HttpResponseMessage> Delete(string url) => Send(HttpMethod.Delete, url, null);
 
@@ -91,6 +94,8 @@ public sealed class ApiClient(HttpClient http) : IDisposable
     }
 
     public static DateOnly Today => DateOnly.FromDateTime(DateTime.UtcNow);
+
+    public static string Iso(DateOnly day) => day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
     public void Dispose() => http.Dispose();
 }

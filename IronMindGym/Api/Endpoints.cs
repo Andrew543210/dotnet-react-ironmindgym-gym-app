@@ -13,6 +13,7 @@ public static class Endpoints
         api.MapSession();
         api.MapSetup();
         api.MapWorkouts();
+        api.MapGoals();
         api.MapFallback("/{**path}", NotFound () => TypedResults.NotFound()).AllowAnonymous();
     }
 

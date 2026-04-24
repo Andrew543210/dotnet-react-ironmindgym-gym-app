@@ -33,6 +33,12 @@ public static class ServerMessages
         ["Plan between 1 and 7 workouts a week."] = "Плануйте від 1 до 7 тренувань на тиждень.",
         ["Choose a valid training split."] = "Оберіть наявний тип спліту.",
 
+        ["Enter a goal."] = "Введіть ціль.",
+        ["A goal must be 3–80 characters long."] = "Ціль має містити від 3 до 80 символів.",
+        ["Choose a deadline between today and five years from now."] = "Оберіть термін від сьогодні до п’яти років наперед.",
+        [$"Finish or remove an existing goal before adding more. You can have {GoalService.MaxActiveGoals} active goals."] =
+            $"Завершіть або видаліть одну з цілей, перш ніж додавати нову. Активних цілей може бути до {GoalService.MaxActiveGoals}.",
+
         ["A workout must last between 1 and 600 minutes."] = "Тренування має тривати від 1 до 600 хвилин.",
         ["Rate the workout from 1 to 5."] = "Оцініть тренування від 1 до 5.",
         ["Reviews are limited to 800 characters."] = "Відгук — не довше 800 символів.",

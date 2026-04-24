@@ -1,0 +1,75 @@
+using System.Net;
+using IronMindGym.Contracts;
+
+namespace IronMindGym.Tests.Api;
+
+public class GoalsApiTests
+{
+    private static string InTwoMonths() => ApiClient.Iso(DateOnly.FromDateTime(DateTime.UtcNow).AddMonths(2));
+
+    [Fact]
+    public async Task GoalsCanBeCompletedReopenedAndDeleted()
+    {
+        using var app = new TestApplication();
+        using var api = app.Api();
+        await api.Register();
+        await ApiClient.Ok(await api.Post("/api/goals", new { title = "  Bench 80 kg for 5 reps ", deadline = InTwoMonths() }));
+        var goal = Assert.Single(await api.Get<List<GoalResponse>>("/api/goals"));
+        Assert.Equal("Bench 80 kg for 5 reps", goal.Title);
+
+        await ApiClient.Ok(await api.Put($"/api/goals/{goal.Id}/completed", new { completed = true }));
+        await ApiClient.Ok(await api.Put($"/api/goals/{goal.Id}/completed", new { completed = true }));
+        Assert.True(Assert.Single(await api.Get<List<GoalResponse>>("/api/goals")).IsCompleted);
+        await ApiClient.Ok(await api.Put($"/api/goals/{goal.Id}/completed", new { completed = false }));
+        Assert.False(app.Query(db => db.UserGoals.Single().IsCompleted));
+
+        await ApiClient.Ok(await api.Delete($"/api/goals/{goal.Id}"));
+        Assert.Empty(await api.Get<List<GoalResponse>>("/api/goals"));
+    }
+
+    [Fact]
+    public async Task ADoubleTapOnDeleteRemovesTheGoalOnceAndFindsNothingTheSecondTime()
+    {
+        using var app = new TestApplication();
+        using var api = app.Api();
+        await api.Register();
+        await ApiClient.Ok(await api.Post("/api/goals", new { title = "Run 10 km", deadline = InTwoMonths() }));
+        var goal = Assert.Single(await api.Get<List<GoalResponse>>("/api/goals"));
+
+        var responses = await Task.WhenAll(api.Delete($"/api/goals/{goal.Id}"), api.Delete($"/api/goals/{goal.Id}"));
+
+        Assert.Equal([HttpStatusCode.NoContent, HttpStatusCode.NotFound], responses.Select(r => r.StatusCode).Order());
+        Assert.Equal(HttpStatusCode.NotFound, (await api.Put($"/api/goals/{goal.Id}/completed", new { completed = true })).StatusCode);
+    }
+
+    [Fact]
+    public async Task GoalsNeedATitleAndADeadlineWithinFiveYears()
+    {
+        using var app = new TestApplication();
+        using var api = app.Api();
+        await api.Register();
+
+        Assert.NotEmpty(await ApiClient.Errors(await api.Post("/api/goals", new { title = "ab", deadline = InTwoMonths() })));
+        Assert.NotEmpty(await ApiClient.Errors(await api.Post("/api/goals", new { title = " ab  ", deadline = InTwoMonths() })));
+        var past = await api.Post("/api/goals", new { title = "Run 5 km", deadline = "2000-01-01" });
+        Assert.Contains("Choose a deadline between today and five years from now.", await ApiClient.Errors(past));
+        Assert.Equal(0, app.Query(db => db.UserGoals.Count()));
+    }
+
+    [Fact]
+    public async Task GoalsCannotBeChangedByAnotherUser()
+    {
+        using var app = new TestApplication();
+        using var owner = app.Api();
+        using var other = app.Api();
+        await owner.Register("owner");
+        await other.Register("other");
+        await ApiClient.Ok(await owner.Post("/api/goals", new { title = "Squat 120 kg", deadline = InTwoMonths() }));
+        var id = app.Query(db => db.UserGoals.Single().Id);
+
+        Assert.Equal(HttpStatusCode.NotFound, (await other.Put($"/api/goals/{id}/completed", new { completed = true })).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await other.Delete($"/api/goals/{id}")).StatusCode);
+        Assert.Empty(await other.Get<List<GoalResponse>>("/api/goals"));
+        Assert.False(app.Query(db => db.UserGoals.Single().IsCompleted));
+    }
+}

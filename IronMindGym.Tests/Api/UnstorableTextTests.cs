@@ -10,9 +10,13 @@ public class UnstorableTextTests
     {
         using var app = new TestApplication();
         using var api = app.Api();
+        await api.Register();
 
+        var goal = await api.Post("/api/goals", new { title = "Bench\0press", deadline = ApiClient.Iso(DateOnly.FromDateTime(DateTime.UtcNow).AddMonths(2)) });
         var login = await api.Post("/api/session/login", new { email = "a\0b@example.com", password = ApiClient.Password });
 
-        Assert.Equal([Message], await ApiClient.Errors(login));
+        foreach (var response in new[] { goal, login })
+            Assert.Equal([Message], await ApiClient.Errors(response));
+        Assert.Equal(0, app.Query(db => db.UserGoals.Count()));
     }
 }

@@ -57,6 +57,7 @@ public class HostingTests
 
     [Theory]
     [InlineData("/api/setup")]
+    [InlineData("/api/dashboard")]
     [InlineData("/api/workouts")]
     [InlineData("/api/workouts/previous-set?exerciseId=1")]
     [InlineData("/api/goals")]

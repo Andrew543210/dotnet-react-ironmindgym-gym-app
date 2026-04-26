@@ -1,0 +1,40 @@
+using IronMindGym.Contracts;
+using IronMindGym.Data;
+using IronMindGym.Localization;
+using Microsoft.EntityFrameworkCore;
+
+namespace IronMindGym.Services;
+
+public sealed class DashboardService(IronMindDbContext db, AthleteCalendars calendars, StrengthService strength)
+{
+    public async Task<DashboardResponse> BuildAsync(int userId, CancellationToken cancellationToken)
+    {
+        var username = await db.Users.Where(u => u.Id == userId).Select(u => u.Username).SingleAsync(cancellationToken);
+        var calendar = await calendars.ForAsync(userId, cancellationToken);
+        var today = calendar.Today;
+        var rank = await strength.RankAsync(userId, cancellationToken);
+        var scale = rank.Ladder.Select(step => new RankStep
+        {
+            Name = Localized.Pick(step.Name, step.NameUk),
+            MinStrengthCoefficient = step.MinStrengthCoefficient,
+            IsCurrent = step.Name == rank.Rank.Name
+        }).ToList();
+
+        var nutrition = await db.DailyNutritions.AsNoTracking().FirstOrDefaultAsync(n => n.UserId == userId && n.Date == today, cancellationToken);
+        return new DashboardResponse(
+            username,
+            rank.BodyweightKg,
+            await db.WorkoutSessions.CountAsync(w => w.UserId == userId, cancellationToken),
+            nutrition is null ? null : new NutritionTotalsResponse(nutrition.CaloriesKcal, nutrition.ProteinG, nutrition.FatG, nutrition.CarbsG),
+            await db.UserGoals.AsNoTracking().Where(g => g.UserId == userId && !g.IsCompleted).OrderBy(g => g.Deadline).Take(3)
+                .Select(g => new GoalResponse(g.Id, g.Title, g.Deadline, g.IsCompleted)).ToListAsync(cancellationToken),
+            await db.WorkoutSessions.AsNoTracking().Where(w => w.UserId == userId).OrderByDescending(w => w.SessionDate).Take(3)
+                .Select(WorkoutNames.ListItem).ToListAsync(cancellationToken),
+            Localized.Pick(rank.Rank.Name, rank.Rank.NameUk),
+            rank.Coefficient,
+            StrengthRanks.ScalePosition(rank.Coefficient, rank.Ladder),
+            scale,
+            await db.WorkoutPlans.WorkoutsPerWeekAsync(userId, cancellationToken),
+            await db.WorkoutSessions.WorkoutsThisWeekAsync(userId, calendar, cancellationToken));
+    }
+}

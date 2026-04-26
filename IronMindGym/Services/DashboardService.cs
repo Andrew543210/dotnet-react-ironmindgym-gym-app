@@ -1,6 +1,7 @@
 using IronMindGym.Contracts;
 using IronMindGym.Data;
 using IronMindGym.Localization;
+using IronMindGym.Models;
 using Microsoft.EntityFrameworkCore;
 
 namespace IronMindGym.Services;
@@ -35,6 +36,21 @@ public sealed class DashboardService(IronMindDbContext db, AthleteCalendars cale
             StrengthRanks.ScalePosition(rank.Coefficient, rank.Ladder),
             scale,
             await db.WorkoutPlans.WorkoutsPerWeekAsync(userId, cancellationToken),
-            await db.WorkoutSessions.WorkoutsThisWeekAsync(userId, calendar, cancellationToken));
+            await db.WorkoutSessions.WorkoutsThisWeekAsync(userId, calendar, cancellationToken),
+            await ResearchNotes(db.ResearchItems.OrderByDescending(r => r.PublishedAt).ThenBy(r => r.Id).Take(4)).ToListAsync(cancellationToken));
     }
+
+    public Task<DashboardResearchItem?> ResearchNoteAsync(int id, CancellationToken cancellationToken) =>
+        ResearchNotes(db.ResearchItems.Where(r => r.Id == id)).SingleOrDefaultAsync(cancellationToken);
+
+    private static IQueryable<DashboardResearchItem> ResearchNotes(IQueryable<ResearchItem> items) => items.AsNoTracking()
+        .Select(r => new DashboardResearchItem
+        {
+            Id = r.Id,
+            PublishedAt = r.PublishedAt,
+            Title = Localized.Pick(r.Title, r.TitleUk),
+            ThesisText = Localized.Pick(r.ThesisText, r.ThesisTextUk),
+            Source = r.SourceName,
+            SourceUrl = r.SourceUrl
+        });
 }

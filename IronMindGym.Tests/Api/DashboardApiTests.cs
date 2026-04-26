@@ -1,3 +1,4 @@
+using System.Net;
 using System.Text.Json;
 using IronMindGym.Contracts;
 
@@ -41,7 +42,7 @@ public class DashboardApiTests
     }
 
     [Fact]
-    public async Task OverviewShowsPlanAndGoalsWithoutAccountSecrets()
+    public async Task OverviewShowsPlanGoalsAndResearchNotesWithoutAccountSecrets()
     {
         using var app = new TestApplication();
         using var api = app.Api();
@@ -55,7 +56,12 @@ public class DashboardApiTests
 
         Assert.Equal(3, overview.PlannedWorkoutsPerWeek);
         Assert.Equal(deadline, Assert.Single(overview.Goals).Deadline);
+        Assert.NotEmpty(overview.FeedItems);
         Assert.DoesNotContain("passwordHash", json, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("securityStamp", json, StringComparison.OrdinalIgnoreCase);
+
+        var note = await api.Get<JsonElement>($"/api/feed/{overview.FeedItems[0].Id}");
+        Assert.Equal(overview.FeedItems[0].Title, note.GetProperty("title").GetString());
+        Assert.Equal(HttpStatusCode.NotFound, (await api.Http.GetAsync("/api/feed/999999")).StatusCode);
     }
 }

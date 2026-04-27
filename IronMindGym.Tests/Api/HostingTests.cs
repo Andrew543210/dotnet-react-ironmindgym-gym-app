@@ -61,6 +61,7 @@ public class HostingTests
     [InlineData("/api/workouts")]
     [InlineData("/api/workouts/previous-set?exerciseId=1")]
     [InlineData("/api/goals")]
+    [InlineData("/api/friends")]
     public async Task PrivateEndpointsAnswerUnauthorizedWithoutASession(string route)
     {
         using var app = new TestApplication();

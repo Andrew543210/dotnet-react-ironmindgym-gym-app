@@ -15,6 +15,7 @@ public static class Endpoints
         api.MapDashboard();
         api.MapWorkouts();
         api.MapGoals();
+        api.MapFriends();
         api.MapFallback("/{**path}", NotFound () => TypedResults.NotFound()).AllowAnonymous();
     }
 

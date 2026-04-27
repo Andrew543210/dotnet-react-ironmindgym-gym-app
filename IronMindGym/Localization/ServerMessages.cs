@@ -52,6 +52,8 @@ public static class ServerMessages
         [$"Rest must be between 0 and {TrackingRules.MaxRestSeconds} seconds."] = $"Відпочинок має тривати від 0 до {TrackingRules.MaxRestSeconds} секунд.",
         ["The text contains a character that cannot be stored."] = "Текст містить символ, який неможливо зберегти.",
 
+        ["Choose another registered user."] = "Оберіть іншого зареєстрованого користувача.",
+
         [InvalidInput] = "Дані запиту некоректні.",
         [UnverifiedRequest] = "Не вдалося перевірити запит. Оновіть сторінку й спробуйте ще раз.",
     };

@@ -13,6 +13,10 @@ public static class WriteLock
     public static Task<IDbContextTransaction> BeginForAthleteAsync(IronMindDbContext db, int userId, CancellationToken cancellationToken) =>
         BeginAsync(db, AthleteScope, [userId], cancellationToken);
 
+    // Ids are locked in ascending order, so two requests never deadlock.
+    public static Task<IDbContextTransaction> BeginForAthletesAsync(IronMindDbContext db, int[] userIds, CancellationToken cancellationToken) =>
+        BeginAsync(db, AthleteScope, userIds.Distinct().Order(), cancellationToken);
+
     public static Task<IDbContextTransaction> BeginForSeedingAsync(IronMindDbContext db, CancellationToken cancellationToken) =>
         BeginAsync(db, SeedScope, [0], cancellationToken);
 

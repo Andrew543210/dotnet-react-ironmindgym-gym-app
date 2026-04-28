@@ -20,6 +20,7 @@ public class FriendsApiTests
         var search = await partner.Get<FriendsOverview>("/api/friends?search=OWN");
         var card = Assert.Single(search.Friends);
         Assert.Equal(("owner", false, false, false), (card.Username, card.IsFriend, card.RequestSent, card.RequestReceived));
+        Assert.Empty(card.LastFiveWorkouts);
 
         Assert.Equal(FriendRequestResult.Sent, await Request(partner, ownerId));
         Assert.Equal(HttpStatusCode.NotFound, (await partner.Post($"/api/friends/{ownerId}/accept")).StatusCode);
@@ -82,6 +83,24 @@ public class FriendsApiTests
     }
 
     [Fact]
+    public async Task FriendCardShowsTheLatestFiveWorkoutsNewestFirst()
+    {
+        using var app = new TestApplication();
+        using var owner = app.Api();
+        using var partner = app.Api();
+        await owner.Register("owner");
+        await partner.Register("partner");
+        await Connect(app, owner, partner);
+        var ownerId = app.UserId("owner");
+        var newestFirst = Enumerable.Range(1, 7).Select(day => AddWorkout(app, ownerId, DateTime.UtcNow.AddDays(-day))).ToList();
+
+        var card = (await partner.Get<FriendsOverview>("/api/friends")).Friends.Single();
+
+        Assert.True(card.IsFriend);
+        Assert.Equal(newestFirst.Take(5), card.LastFiveWorkouts.Select(w => w.Id));
+    }
+
+    [Fact]
     public async Task RequestsInBothDirectionsConnectAndParallelRequestsKeepOneRow()
     {
         using var app = new TestApplication();
@@ -101,10 +120,25 @@ public class FriendsApiTests
         Assert.Contains("Choose another registered user.", await ApiClient.Errors(self));
     }
 
+    private static async Task Connect(TestApplication app, ApiClient owner, ApiClient partner)
+    {
+        Assert.Equal(FriendRequestResult.Sent, await Request(partner, app.UserId("owner")));
+        await ApiClient.Ok(await owner.Post($"/api/friends/{app.UserId("partner")}/accept"));
+    }
+
     private static async Task<FriendRequestResult> Request(ApiClient api, int userId)
     {
         var response = await api.Post($"/api/friends/{userId}/request");
         await ApiClient.Ok(response);
         return (await response.Content.ReadFromJsonAsync<FriendRequestResponse>(ApiClient.Json))!.Result;
     }
+
+    private static int AddWorkout(TestApplication app, int userId, DateTime? date = null) => app.Query(db =>
+    {
+        var legs = db.SplitDays.Single(d => d.Code == "LEGS").Id;
+        var session = new WorkoutSession { UserId = userId, SplitDayId = legs, SessionDate = date ?? DateTime.UtcNow.AddHours(-1), DurationMinutes = 40 };
+        db.WorkoutSessions.Add(session);
+        db.SaveChanges();
+        return session.Id;
+    });
 }

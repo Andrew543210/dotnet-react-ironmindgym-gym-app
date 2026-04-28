@@ -1,13 +1,16 @@
 using IronMindGym.Contracts;
 using IronMindGym.Data;
+using IronMindGym.Localization;
 using IronMindGym.Models;
 using Microsoft.EntityFrameworkCore;
 
 namespace IronMindGym.Services;
 
-public sealed class FriendshipService(IronMindDbContext db, AchievementService achievements)
+public sealed class FriendshipService(IronMindDbContext db, AthleteCalendars calendars, AchievementService achievements)
 {
     private const int SearchLimit = 20;
+    private const int PreviewSize = 5;
+    private const int NutritionPreviewDays = 10;
     private const string LikeEscape = @"\";
 
     public async Task<FriendsOverview> BuildIndexAsync(int userId, string? searchUsername, CancellationToken cancellationToken)
@@ -36,8 +39,49 @@ public sealed class FriendshipService(IronMindDbContext db, AchievementService a
                 RequestSent = pending && relationship!.RequestedByUserId == userId
             };
         }).ToList();
-        return new FriendsOverview { Friends = cards };
+        var firstNutritionDay = (await calendars.ForAsync(userId, cancellationToken)).Today.AddDays(1 - NutritionPreviewDays);
+        var previews = await PreviewsAsync([.. cards.Where(c => c.IsFriend).Select(c => c.UserId)], firstNutritionDay, cancellationToken);
+        return new FriendsOverview { Friends = [.. cards.Select(card => previews.TryGetValue(card.UserId, out var preview) ? preview.AddTo(card) : card)] };
     }
+
+    private sealed record Preview(
+        int UserId,
+        List<WorkoutSessionListItem> Workouts,
+        List<NutritionLogEntry> Nutrition,
+        List<FriendRecordPreview> Records,
+        List<ProfileAchievement> Awards)
+    {
+        public FriendCard AddTo(FriendCard card) => card with
+        {
+            LastFiveWorkouts = Workouts,
+            LastNutritionLogs = Nutrition,
+            AverageKcal = Nutrition.Select(n => n.CaloriesKcal).DefaultIfEmpty(0).Average(),
+            PersonalRecords = Records,
+            Achievements = Awards
+        };
+    }
+
+    // One query per kind of preview, however many friends there are.
+    private Task<Dictionary<int, Preview>> PreviewsAsync(List<int> friendIds, DateOnly firstNutritionDay, CancellationToken cancellationToken) =>
+        db.Users.AsNoTracking().Where(u => friendIds.Contains(u.Id)).OrderBy(u => u.Id).Select(u => new Preview(
+            u.Id,
+            db.WorkoutSessions.Where(s => s.UserId == u.Id)
+                .OrderByDescending(s => s.SessionDate).ThenByDescending(s => s.Id).Take(PreviewSize)
+                .Select(WorkoutNames.ListItem).ToList(),
+            db.DailyNutritions.Where(n => n.UserId == u.Id && n.Date >= firstNutritionDay)
+                .OrderByDescending(n => n.Date)
+                .Select(n => new NutritionLogEntry(n.Date, n.CaloriesKcal, n.ProteinG, n.FatG, n.CarbsG)).ToList(),
+            db.PersonalRecords.Where(r => r.UserId == u.Id)
+                .OrderByDescending(r => r.AchievedAt).Take(PreviewSize)
+                .Select(r => new FriendRecordPreview { ExerciseName = Localized.Pick(r.Exercise.Name, r.Exercise.NameUk), MaxWeightKg = r.MaxWeightKg, AchievedAt = r.AchievedAt })
+                .ToList(),
+            db.UserAchievements.Where(a => a.UserId == u.Id)
+                .OrderByDescending(a => a.AchievedAt).Take(PreviewSize)
+                .Select(a => new ProfileAchievement(
+                    Localized.Pick(a.Achievement.Name, a.Achievement.NameUk),
+                    Localized.Pick(a.Achievement.ConditionDescription, a.Achievement.ConditionDescriptionUk),
+                    a.AchievedAt)).ToList()))
+        .ToDictionaryAsync(p => p.UserId, cancellationToken);
 
     // Accepts the other user's pending request when both want to connect; the lock serializes a double tap.
     public async Task<FriendRequestResult> SendRequestAsync(int userId, int otherId, CancellationToken cancellationToken)

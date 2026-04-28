@@ -14,8 +14,8 @@ public static class FriendEndpoints
         friends.MapDelete("/{userId:int}", Remove);
     }
 
-    private static Task<FriendsOverview> Index(CurrentUser me, FriendshipService friendships, CancellationToken cancellationToken) =>
-        friendships.BuildIndexAsync(me.Id, cancellationToken);
+    private static Task<FriendsOverview> Index(string? search, CurrentUser me, FriendshipService friendships, CancellationToken cancellationToken) =>
+        friendships.BuildIndexAsync(me.Id, search, cancellationToken);
 
     private static async Task<FriendRequestResponse> SendRequest(int userId, CurrentUser me, FriendshipService friendships, CancellationToken cancellationToken) =>
         new(await friendships.SendRequestAsync(me.Id, userId, cancellationToken));

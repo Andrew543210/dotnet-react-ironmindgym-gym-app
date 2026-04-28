@@ -17,6 +17,10 @@ public class FriendsApiTests
         await partner.Register("partner");
         var (ownerId, partnerId) = (app.UserId("owner"), app.UserId("partner"));
 
+        var search = await partner.Get<FriendsOverview>("/api/friends?search=OWN");
+        var card = Assert.Single(search.Friends);
+        Assert.Equal(("owner", false, false, false), (card.Username, card.IsFriend, card.RequestSent, card.RequestReceived));
+
         Assert.Equal(FriendRequestResult.Sent, await Request(partner, ownerId));
         Assert.Equal(HttpStatusCode.NotFound, (await partner.Post($"/api/friends/{ownerId}/accept")).StatusCode);
         Assert.True((await owner.Get<FriendsOverview>("/api/friends")).Friends.Single().RequestReceived);
@@ -26,6 +30,22 @@ public class FriendsApiTests
         await ApiClient.Ok(await owner.Delete($"/api/friends/{partnerId}"));
         Assert.Empty((await partner.Get<FriendsOverview>("/api/friends")).Friends);
         Assert.Equal(HttpStatusCode.NotFound, (await partner.Delete($"/api/friends/{ownerId}")).StatusCode);
+    }
+
+    [Fact]
+    public async Task SearchMatchesUnderscoresLiterally()
+    {
+        using var app = new TestApplication();
+        using var searcher = app.Api();
+        using var other = app.Api();
+        using var similar = app.Api();
+        await searcher.Register("searcher");
+        await other.Register("iron_lifter");
+        await similar.Register("ironXlifter");
+
+        var found = await searcher.Get<FriendsOverview>("/api/friends?search=N_L");
+
+        Assert.Equal(["iron_lifter"], found.Friends.Select(f => f.Username));
     }
 
     [Fact]
@@ -58,6 +78,7 @@ public class FriendsApiTests
         var friends = (await api.Get<FriendsOverview>("/api/friends")).Friends;
 
         Assert.Equal((24, 1), (friends.Count(f => f.IsFriend), friends.Count(f => f.RequestReceived)));
+        Assert.Equal(20, (await api.Get<FriendsOverview>("/api/friends?search=partner")).Friends.Count);
     }
 
     [Fact]

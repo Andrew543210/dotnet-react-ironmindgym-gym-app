@@ -24,15 +24,16 @@ public sealed class WorkoutHistoryService(IronMindDbContext db, AthleteCalendars
         return new WorkoutHistoryResponse(rows.Take(PageSize).ToList(), page, rows.Count > PageSize);
     }
 
-    public async Task<WorkoutDetailsResponse?> DetailsAsync(int userId, int sessionId, CancellationToken cancellationToken)
+    public async Task<WorkoutDetailsResponse?> DetailsAsync(int ownerId, int sessionId, int viewerId, CancellationToken cancellationToken)
     {
         var session = await db.WorkoutSessions.AsNoTracking()
             .Include(s => s.PerformedExercises).ThenInclude(pe => pe.Exercise)
             .Include(s => s.PerformedExercises).ThenInclude(pe => pe.Sets).ThenInclude(set => set.SetType)
             .Include(s => s.SplitDay)
-            .FirstOrDefaultAsync(s => s.Id == sessionId && s.UserId == userId, cancellationToken);
+            .FirstOrDefaultAsync(s => s.Id == sessionId && s.UserId == ownerId, cancellationToken);
         if (session is null)
             return null;
+        var isOwner = viewerId == ownerId;
         var sets = session.PerformedExercises.SelectMany(pe => pe.Sets).ToList();
         return new WorkoutDetailsResponse(
             session.Id,
@@ -43,8 +44,9 @@ public sealed class WorkoutHistoryService(IronMindDbContext db, AthleteCalendars
             session.Notes,
             session.PerformedExercises.OrderBy(p => p.OrderInWorkout).Select(Describe).ToList(),
             sets.Count > 0 ? Math.Round(sets.Average(s => s.RestSeconds), 1) : 0,
-            await RemainingThisWeekAsync(userId, cancellationToken),
-            await BuildExerciseStatsAsync(session, cancellationToken));
+            isOwner ? await RemainingThisWeekAsync(ownerId, cancellationToken) : null,
+            await BuildExerciseStatsAsync(session, cancellationToken),
+            isOwner);
     }
 
     private static PerformedExerciseResponse Describe(PerformedExercise performed) => new(

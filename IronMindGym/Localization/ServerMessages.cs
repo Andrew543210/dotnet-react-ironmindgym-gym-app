@@ -51,6 +51,7 @@ public static class ServerMessages
         [$"Intensity must be between 1 and {TrackingRules.MaxIntensity}."] = $"Інтенсивність має бути від 1 до {TrackingRules.MaxIntensity}.",
         [$"Rest must be between 0 and {TrackingRules.MaxRestSeconds} seconds."] = $"Відпочинок має тривати від 0 до {TrackingRules.MaxRestSeconds} секунд.",
         ["The text contains a character that cannot be stored."] = "Текст містить символ, який неможливо зберегти.",
+        [$"Comments are limited to {WorkoutSocialService.MaxCommentLength} characters."] = $"Коментар — не довше {WorkoutSocialService.MaxCommentLength} символів.",
 
         ["Choose another registered user."] = "Оберіть іншого зареєстрованого користувача.",
 

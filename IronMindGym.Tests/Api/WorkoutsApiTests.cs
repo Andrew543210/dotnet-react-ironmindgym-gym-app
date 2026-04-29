@@ -24,6 +24,7 @@ public class WorkoutsApiTests
         var response = await api.Http.GetAsync($"/api/workouts/{saved}");
         var json = await response.Content.ReadAsStringAsync();
         var details = JsonSerializer.Deserialize<WorkoutDetailsResponse>(json, ApiClient.Json)!;
+        Assert.True(details.IsOwner);
         Assert.Null(details.Notes);
         Assert.Equal(75.5, Assert.Single(Assert.Single(details.Exercises).Sets).WeightKg);
         Assert.True(Assert.Single(details.ExerciseStats).IsNewRecord);

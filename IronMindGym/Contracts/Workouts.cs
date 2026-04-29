@@ -82,4 +82,5 @@ public sealed record WorkoutDetailsResponse(
     List<PerformedExerciseResponse> Exercises,
     double AverageRestSeconds,
     int? RemainingWorkoutsThisWeek,
-    List<ExerciseWorkoutSummary> ExerciseStats);
+    List<ExerciseWorkoutSummary> ExerciseStats,
+    bool IsOwner);

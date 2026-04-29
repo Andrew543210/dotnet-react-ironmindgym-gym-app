@@ -47,6 +47,7 @@ public static class ServiceSetup
         services.AddScoped<WorkoutHistoryService>();
         services.AddScoped<WorkoutLoggingService>();
         services.AddScoped<PersonalRecordService>();
+        services.AddScoped<WorkoutSocialService>();
         services.AddScoped<FriendshipService>();
         services.AddScoped<AchievementService>();
         services.AddScoped<AccountService>();

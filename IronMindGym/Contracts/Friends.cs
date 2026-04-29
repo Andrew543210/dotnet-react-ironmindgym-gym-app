@@ -29,3 +29,5 @@ public sealed record FriendsOverview
 public enum FriendRequestResult { Sent, AlreadyRequested, Connected, AlreadyConnected }
 
 public sealed record FriendRequestResponse(FriendRequestResult Result);
+
+public sealed record FriendWorkoutResponse(string FriendUsername, WorkoutDetailsResponse Workout);

@@ -8,7 +8,7 @@ namespace IronMindGym.Tests.Api;
 public class FriendsApiTests
 {
     [Fact]
-    public async Task AConnectionNeedsAnAcceptedRequestAndEndsWhenRemoved()
+    public async Task FriendDataRequiresAnAcceptedRequestAndRemovalRevokesAccess()
     {
         using var app = new TestApplication();
         using var owner = app.Api();
@@ -16,19 +16,27 @@ public class FriendsApiTests
         await owner.Register("owner");
         await partner.Register("partner");
         var (ownerId, partnerId) = (app.UserId("owner"), app.UserId("partner"));
+        var sessionId = AddWorkout(app, ownerId);
+        var route = $"/api/friends/{ownerId}/workouts/{sessionId}";
 
+        Assert.Equal(HttpStatusCode.NotFound, (await partner.Http.GetAsync(route)).StatusCode);
         var search = await partner.Get<FriendsOverview>("/api/friends?search=OWN");
         var card = Assert.Single(search.Friends);
         Assert.Equal(("owner", false, false, false), (card.Username, card.IsFriend, card.RequestSent, card.RequestReceived));
         Assert.Empty(card.LastFiveWorkouts);
 
         Assert.Equal(FriendRequestResult.Sent, await Request(partner, ownerId));
+        Assert.Equal(HttpStatusCode.NotFound, (await partner.Http.GetAsync(route)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await partner.Post($"/api/friends/{ownerId}/accept")).StatusCode);
         Assert.True((await owner.Get<FriendsOverview>("/api/friends")).Friends.Single().RequestReceived);
 
         await ApiClient.Ok(await owner.Post($"/api/friends/{partnerId}/accept"));
+        var friendWorkout = await partner.Get<FriendWorkoutResponse>(route);
+        Assert.Equal(("owner", "Legs day", false), (friendWorkout.FriendUsername, friendWorkout.Workout.Name, friendWorkout.Workout.IsOwner));
+        Assert.Null(friendWorkout.Workout.RemainingWorkoutsThisWeek);
 
         await ApiClient.Ok(await owner.Delete($"/api/friends/{partnerId}"));
+        Assert.Equal(HttpStatusCode.NotFound, (await partner.Http.GetAsync(route)).StatusCode);
         Assert.Empty((await partner.Get<FriendsOverview>("/api/friends")).Friends);
         Assert.Equal(HttpStatusCode.NotFound, (await partner.Delete($"/api/friends/{ownerId}")).StatusCode);
     }

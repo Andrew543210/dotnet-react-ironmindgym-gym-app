@@ -13,6 +13,9 @@ public sealed class FriendshipService(IronMindDbContext db, AthleteCalendars cal
     private const int NutritionPreviewDays = 10;
     private const string LikeEscape = @"\";
 
+    public Task<bool> AreFriendsAsync(int userId, int otherId, CancellationToken cancellationToken) =>
+        Between(userId, otherId).AsNoTracking().AnyAsync(f => f.Status == FriendshipStatus.Accepted, cancellationToken);
+
     public async Task<FriendsOverview> BuildIndexAsync(int userId, string? searchUsername, CancellationToken cancellationToken)
     {
         var search = (searchUsername ?? "").Trim();

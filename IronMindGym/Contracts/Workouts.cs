@@ -52,6 +52,13 @@ public sealed record WorkoutSessionListItem
     public int DurationMinutes { get; init; }
 }
 
+public sealed record WorkoutComment
+{
+    public string AuthorUsername { get; init; } = string.Empty;
+    public string Text { get; init; } = string.Empty;
+    public DateTime CreatedAt { get; init; }
+}
+
 public sealed record WorkoutHistoryResponse(List<WorkoutSessionListItem> Sessions, int Page, bool HasOlderSessions);
 
 public sealed record SplitTypeOption(int Id, string Name, List<SplitDayOption> Days);
@@ -67,6 +74,8 @@ public sealed record WorkoutLoggerResponse(
 public sealed record PreviousSetResponse(double WeightKg, int Reps, int DurationSeconds, int Intensity, int RestSeconds, int SetTypeId, DateOnly LocalDate);
 
 public sealed record SavedWorkoutResponse(int Id);
+
+public sealed record CommentRequest(string? Text);
 
 public sealed record WorkoutSetResponse(int SetNumber, string SetTypeName, double WeightKg, int Reps, int DurationSeconds, int Intensity, int RestSeconds);
 
@@ -85,4 +94,5 @@ public sealed record WorkoutDetailsResponse(
     List<ExerciseWorkoutSummary> ExerciseStats,
     bool IsOwner,
     int LikesCount,
-    bool IsLikedByCurrentUser);
+    bool IsLikedByCurrentUser,
+    List<WorkoutComment> Comments);

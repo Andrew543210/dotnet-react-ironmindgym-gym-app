@@ -48,7 +48,12 @@ public sealed class WorkoutHistoryService(IronMindDbContext db, AthleteCalendars
             await BuildExerciseStatsAsync(session, cancellationToken),
             isOwner,
             await db.ActivityLikes.CountAsync(x => x.WorkoutSessionId == sessionId, cancellationToken),
-            await db.ActivityLikes.AnyAsync(x => x.WorkoutSessionId == sessionId && x.UserId == viewerId, cancellationToken));
+            await db.ActivityLikes.AnyAsync(x => x.WorkoutSessionId == sessionId && x.UserId == viewerId, cancellationToken),
+            await db.FriendComments.AsNoTracking()
+                .Where(x => x.WorkoutSessionId == sessionId)
+                .OrderByDescending(x => x.CreatedAt)
+                .Select(x => new WorkoutComment { AuthorUsername = x.Author.Username, Text = x.Text, CreatedAt = x.CreatedAt })
+                .ToListAsync(cancellationToken));
     }
 
     private static PerformedExerciseResponse Describe(PerformedExercise performed) => new(

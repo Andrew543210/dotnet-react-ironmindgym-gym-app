@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using IronMindGym.Contracts;
 using IronMindGym.Models;
+using Microsoft.EntityFrameworkCore;
 
 namespace IronMindGym.Tests.Api;
 
@@ -129,7 +130,7 @@ public class FriendsApiTests
     }
 
     [Fact]
-    public async Task FriendsLikeOnceAndTheOwnerCannotLike()
+    public async Task FriendsLikeOnceAndCommentWhileTheOwnerCannotLike()
     {
         using var app = new TestApplication();
         using var owner = app.Api();
@@ -148,6 +149,40 @@ public class FriendsApiTests
         await ApiClient.Ok(await partner.Put($"{route}/like", new { liked = false }));
         Assert.Equal(0, app.Query(db => db.ActivityLikes.Count()));
         Assert.Equal(HttpStatusCode.NotFound, (await owner.Put($"{route}/like", new { liked = true })).StatusCode);
+
+        Assert.Equal(["Write a comment first."], await ApiClient.Errors(await partner.Post($"{route}/comments", new { text = "   " })));
+        await ApiClient.Ok(await partner.Post($"{route}/comments", new { text = "Strong session" }));
+        var comments = (await owner.Get<WorkoutDetailsResponse>($"/api/workouts/{sessionId}")).Comments;
+        Assert.Equal(("partner", "Strong session"), (comments.Single().AuthorUsername, comments.Single().Text));
+
+        await ApiClient.Ok(await owner.Delete($"/api/friends/{app.UserId("partner")}"));
+        Assert.Equal(HttpStatusCode.NotFound, (await partner.Post($"{route}/comments", new { text = "Still here?" })).StatusCode);
+        Assert.Equal(1, app.Query(db => db.FriendComments.Count()));
+    }
+
+    [Fact]
+    public async Task RemovingAnAthleteTakesTheirFriendshipsLikesCommentsAndWorkoutsWithThem()
+    {
+        using var app = new TestApplication();
+        using var owner = app.Api();
+        using var partner = app.Api();
+        using var third = app.Api();
+        await owner.Register("owner");
+        await partner.Register("partner");
+        await third.Register("third");
+        await Connect(app, owner, partner);
+        // The partner is the second athlete of one pair and the requester of the other.
+        Assert.Equal(FriendRequestResult.Sent, await Request(partner, app.UserId("third")));
+        var (ownerId, partnerId) = (app.UserId("owner"), app.UserId("partner"));
+        var ownerWorkout = $"/api/friends/{ownerId}/workouts/{AddWorkout(app, ownerId)}";
+        AddWorkout(app, partnerId);
+        await ApiClient.Ok(await partner.Put($"{ownerWorkout}/like", new { liked = true }));
+        await ApiClient.Ok(await partner.Post($"{ownerWorkout}/comments", new { text = "Strong session" }));
+
+        app.Query(db => db.Users.Where(u => u.Id == partnerId).ExecuteDelete());
+
+        Assert.Equal((0, 0, 0, 0, 1), app.Query(db => (db.Friendships.Count(), db.ActivityLikes.Count(), db.FriendComments.Count(),
+            db.WorkoutSessions.Count(s => s.UserId == partnerId), db.WorkoutSessions.Count())));
     }
 
     private static async Task Connect(TestApplication app, ApiClient owner, ApiClient partner)

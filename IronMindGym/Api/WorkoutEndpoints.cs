@@ -14,6 +14,7 @@ public static class WorkoutEndpoints
         workouts.MapGet("/previous-set", PreviousSet);
         workouts.MapGet("/{id:int}", Details);
         workouts.MapDelete("/{id:int}", Delete);
+        workouts.MapPost("/{id:int}/comments", AddComment);
     }
 
     private static Task<WorkoutHistoryResponse> History(CurrentUser me, WorkoutHistoryService history, CancellationToken cancellationToken, int page = 1) =>
@@ -34,4 +35,8 @@ public static class WorkoutEndpoints
 
     private static async Task<Results<NoContent, NotFound>> Delete(int id, CurrentUser me, WorkoutLoggingService logging, CancellationToken cancellationToken) =>
         await logging.DeleteAsync(me.Id, id, cancellationToken) ? TypedResults.NoContent() : TypedResults.NotFound();
+
+    private static async Task<Results<NoContent, NotFound>> AddComment(int id, CommentRequest request,
+        CurrentUser me, WorkoutSocialService social, CancellationToken cancellationToken) =>
+        await social.AddCommentAsync(me.Id, me.Id, id, request.Text, cancellationToken) ? TypedResults.NoContent() : TypedResults.NotFound();
 }

@@ -36,6 +36,21 @@ public sealed class WorkoutSocialService(IronMindDbContext db, TimeProvider cloc
         return true;
     }
 
+    public async Task<bool> AddCommentAsync(int viewerId, int ownerId, int sessionId, string? text, CancellationToken cancellationToken)
+    {
+        var mayComment = viewerId == ownerId || await friendships.AreFriendsAsync(viewerId, ownerId, cancellationToken);
+        if (!mayComment || !await SessionExistsAsync(ownerId, sessionId, cancellationToken))
+            return false;
+        var comment = (text ?? string.Empty).Trim();
+        if (comment.Length > MaxCommentLength)
+            throw new DomainValidationException($"Comments are limited to {MaxCommentLength} characters.", nameof(CommentRequest.Text));
+        if (comment.Length == 0)
+            throw new DomainValidationException("Write a comment first.", nameof(CommentRequest.Text));
+        db.FriendComments.Add(new FriendComment { WorkoutSessionId = sessionId, AuthorId = viewerId, Text = comment, CreatedAt = clock.UtcNow() });
+        await db.SaveChangesAsync(cancellationToken);
+        return true;
+    }
+
     private Task<bool> SessionExistsAsync(int ownerId, int sessionId, CancellationToken cancellationToken) =>
         db.WorkoutSessions.AnyAsync(s => s.Id == sessionId && s.UserId == ownerId, cancellationToken);
 }

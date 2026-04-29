@@ -14,6 +14,7 @@ public static class FriendEndpoints
         friends.MapDelete("/{userId:int}", Remove);
         friends.MapGet("/{friendId:int}/workouts/{sessionId:int}", Workout);
         friends.MapPut("/{friendId:int}/workouts/{sessionId:int}/like", SetLike);
+        friends.MapPost("/{friendId:int}/workouts/{sessionId:int}/comments", AddComment);
     }
 
     private static Task<FriendsOverview> Index(string? search, CurrentUser me, FriendshipService friendships, CancellationToken cancellationToken) =>
@@ -35,4 +36,8 @@ public static class FriendEndpoints
     private static async Task<Results<NoContent, NotFound>> SetLike(int friendId, int sessionId, LikeRequest request,
         CurrentUser me, WorkoutSocialService social, CancellationToken cancellationToken) =>
         await social.SetLikeAsync(me.Id, friendId, sessionId, request.Liked, cancellationToken) ? TypedResults.NoContent() : TypedResults.NotFound();
+
+    private static async Task<Results<NoContent, NotFound>> AddComment(int friendId, int sessionId, CommentRequest request,
+        CurrentUser me, WorkoutSocialService social, CancellationToken cancellationToken) =>
+        await social.AddCommentAsync(me.Id, friendId, sessionId, request.Text, cancellationToken) ? TypedResults.NoContent() : TypedResults.NotFound();
 }

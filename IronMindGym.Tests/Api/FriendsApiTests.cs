@@ -128,6 +128,28 @@ public class FriendsApiTests
         Assert.Contains("Choose another registered user.", await ApiClient.Errors(self));
     }
 
+    [Fact]
+    public async Task FriendsLikeOnceAndTheOwnerCannotLike()
+    {
+        using var app = new TestApplication();
+        using var owner = app.Api();
+        using var partner = app.Api();
+        await owner.Register("owner");
+        await partner.Register("partner");
+        await Connect(app, owner, partner);
+        var ownerId = app.UserId("owner");
+        var sessionId = AddWorkout(app, ownerId);
+        var route = $"/api/friends/{ownerId}/workouts/{sessionId}";
+
+        await ApiClient.Ok(await partner.Put($"{route}/like", new { liked = true }));
+        await ApiClient.Ok(await partner.Put($"{route}/like", new { liked = true }));
+        Assert.Equal(1, app.Query(db => db.ActivityLikes.Count()));
+        Assert.True((await partner.Get<FriendWorkoutResponse>(route)).Workout.IsLikedByCurrentUser);
+        await ApiClient.Ok(await partner.Put($"{route}/like", new { liked = false }));
+        Assert.Equal(0, app.Query(db => db.ActivityLikes.Count()));
+        Assert.Equal(HttpStatusCode.NotFound, (await owner.Put($"{route}/like", new { liked = true })).StatusCode);
+    }
+
     private static async Task Connect(TestApplication app, ApiClient owner, ApiClient partner)
     {
         Assert.Equal(FriendRequestResult.Sent, await Request(partner, app.UserId("owner")));

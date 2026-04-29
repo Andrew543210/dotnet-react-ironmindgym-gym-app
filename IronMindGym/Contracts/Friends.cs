@@ -31,3 +31,5 @@ public enum FriendRequestResult { Sent, AlreadyRequested, Connected, AlreadyConn
 public sealed record FriendRequestResponse(FriendRequestResult Result);
 
 public sealed record FriendWorkoutResponse(string FriendUsername, WorkoutDetailsResponse Workout);
+
+public sealed record LikeRequest(bool Liked);

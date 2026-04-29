@@ -1,10 +1,11 @@
 using IronMindGym.Contracts;
 using IronMindGym.Data;
+using IronMindGym.Models;
 using Microsoft.EntityFrameworkCore;
 
 namespace IronMindGym.Services;
 
-public sealed class WorkoutSocialService(IronMindDbContext db, FriendshipService friendships, WorkoutHistoryService history)
+public sealed class WorkoutSocialService(IronMindDbContext db, TimeProvider clock, FriendshipService friendships, WorkoutHistoryService history)
 {
     public const int MaxCommentLength = 500;
 
@@ -18,4 +19,23 @@ public sealed class WorkoutSocialService(IronMindDbContext db, FriendshipService
         var username = await db.Users.AsNoTracking().Where(u => u.Id == friendId).Select(u => u.Username).FirstAsync(cancellationToken);
         return new FriendWorkoutResponse(username, details);
     }
+
+    public async Task<bool> SetLikeAsync(int viewerId, int ownerId, int sessionId, bool like, CancellationToken cancellationToken)
+    {
+        var mayLike = viewerId != ownerId && await friendships.AreFriendsAsync(viewerId, ownerId, cancellationToken);
+        if (!mayLike || !await SessionExistsAsync(ownerId, sessionId, cancellationToken))
+            return false;
+        await using var transaction = await WriteLock.BeginForAthleteAsync(db, viewerId, cancellationToken);
+        var existing = await db.ActivityLikes.FirstOrDefaultAsync(x => x.WorkoutSessionId == sessionId && x.UserId == viewerId, cancellationToken);
+        if (like && existing is null)
+            db.ActivityLikes.Add(new ActivityLike { WorkoutSessionId = sessionId, UserId = viewerId, CreatedAt = clock.UtcNow() });
+        else if (!like && existing is not null)
+            db.ActivityLikes.Remove(existing);
+        await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return true;
+    }
+
+    private Task<bool> SessionExistsAsync(int ownerId, int sessionId, CancellationToken cancellationToken) =>
+        db.WorkoutSessions.AnyAsync(s => s.Id == sessionId && s.UserId == ownerId, cancellationToken);
 }

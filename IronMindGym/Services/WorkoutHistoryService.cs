@@ -46,7 +46,9 @@ public sealed class WorkoutHistoryService(IronMindDbContext db, AthleteCalendars
             sets.Count > 0 ? Math.Round(sets.Average(s => s.RestSeconds), 1) : 0,
             isOwner ? await RemainingThisWeekAsync(ownerId, cancellationToken) : null,
             await BuildExerciseStatsAsync(session, cancellationToken),
-            isOwner);
+            isOwner,
+            await db.ActivityLikes.CountAsync(x => x.WorkoutSessionId == sessionId, cancellationToken),
+            await db.ActivityLikes.AnyAsync(x => x.WorkoutSessionId == sessionId && x.UserId == viewerId, cancellationToken));
     }
 
     private static PerformedExerciseResponse Describe(PerformedExercise performed) => new(

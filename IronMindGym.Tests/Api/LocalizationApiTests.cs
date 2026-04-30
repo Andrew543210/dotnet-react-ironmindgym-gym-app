@@ -103,6 +103,35 @@ public partial class LocalizationApiTests
     }
 
     [Fact]
+    public async Task AccountRemembersTheInterfaceLanguage()
+    {
+        using var app = new TestApplication();
+        using var api = app.Api();
+        api.Http.DefaultRequestHeaders.AcceptLanguage.ParseAdd("uk");
+        await api.Register();
+        Assert.Equal(Language.Ukrainian, (await api.Get<SessionResponse>("/api/session")).Language);
+
+        await ApiClient.Ok(await api.Put("/api/profile/language", new { language = "en" }));
+        Assert.Equal(Language.English, (await api.Get<SessionResponse>("/api/session")).Language);
+        Assert.NotEmpty(await ApiClient.Errors(await api.Put("/api/profile/language", new { language = "de" })));
+
+        using var phone = app.Api();
+        await phone.SignIn("athlete@example.com");
+        Assert.Equal(Language.English, (await phone.Get<SessionResponse>("/api/session")).Language);
+    }
+
+    [Fact]
+    public async Task LanguageIsSavedOnlyForASignedInAthlete()
+    {
+        using var app = new TestApplication();
+        using var api = app.Api();
+
+        var response = await api.Put("/api/profile/language", new { language = "uk" });
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
     public void EveryValidationRuleOfTheApiHasAMessageWithAUkrainianTranslation()
     {
         var rules = typeof(SessionResponse).Assembly.GetTypes()

@@ -24,6 +24,7 @@ public static class ServerMessages
         ["Enter your age."] = "Введіть вік.",
         ["Age must be between 12 and 100."] = "Вік має бути від 12 до 100.",
         ["Time zone names are limited to 64 characters."] = "Назва часового поясу — не довше 64 символів.",
+        ["Choose English or Ukrainian."] = "Оберіть англійську або українську.",
 
         ["Enter a weight between 30 and 250 kg."] = "Введіть вагу від 30 до 250 кг.",
         ["Enter a height between 120 and 230 cm."] = "Введіть зріст від 120 до 230 см.",

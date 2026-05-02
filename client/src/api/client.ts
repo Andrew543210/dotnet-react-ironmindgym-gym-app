@@ -27,13 +27,33 @@ export interface RequestOptions {
   signal?: AbortSignal;
 }
 
+export const CSRF_PROBLEM = 'urn:ironmind:problem:csrf-token';
+
 interface ProblemDetails {
+  type?: string;
   title?: string;
   errors?: Record<string, string[]>;
 }
 
+let csrfToken: string | null = null;
+
+export function forgetCsrfToken() {
+  csrfToken = null;
+}
+
 export async function request<T>(method: Method, url: string, body?: unknown, options: RequestOptions = {}): Promise<T> {
-  const response = await send(method, url, body, options);
+  let response: Response;
+  if (method === 'GET') {
+    response = await send(method, url, body, undefined, options);
+  } else {
+    csrfToken ??= await fetchCsrfToken();
+    response = await send(method, url, body, csrfToken, options);
+    // An expired token is refused before the request does anything, so one retry with a fresh token is safe.
+    if (response.status === 400 && (await problemType(response)) === CSRF_PROBLEM) {
+      csrfToken = await fetchCsrfToken();
+      response = await send(method, url, body, csrfToken, options);
+    }
+  }
   if (response.status === 401) {
     throw new ApiError(401, { key: 'errors.sessionEnded' });
   }
@@ -54,9 +74,16 @@ export function errorMessages(error: unknown): string[] {
   return [translateText({ key: 'errors.generic' })];
 }
 
-async function send(method: Method, url: string, body?: unknown, options: RequestOptions = {}): Promise<Response> {
+async function fetchCsrfToken(): Promise<string> {
+  const response = await send('GET', '/api/session/csrf');
+  if (!response.ok) throw await toApiError(response);
+  return ((await response.json()) as { token: string }).token;
+}
+
+async function send(method: Method, url: string, body?: unknown, token?: string, options: RequestOptions = {}): Promise<Response> {
   const headers: Record<string, string> = { Accept: 'application/json', 'Accept-Language': currentLanguage() };
   if (body !== undefined) headers['Content-Type'] = 'application/json';
+  if (token) headers['X-CSRF-TOKEN'] = token;
   const json = body === undefined ? undefined : JSON.stringify(body);
   try {
     return await fetch(url, { method, headers, credentials: 'same-origin', body: json, signal: options.signal });
@@ -68,6 +95,16 @@ async function send(method: Method, url: string, body?: unknown, options: Reques
 
 function isJson(response: Response) {
   return response.headers.get('Content-Type')?.includes('json') ?? false;
+}
+
+// Read from a copy, so the body stays readable for the error message.
+async function problemType(response: Response): Promise<string | undefined> {
+  if (!isJson(response)) return undefined;
+  try {
+    return ((await response.clone().json()) as ProblemDetails).type;
+  } catch {
+    return undefined;
+  }
 }
 
 async function toApiError(response: Response): Promise<ApiError> {

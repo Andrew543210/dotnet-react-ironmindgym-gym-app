@@ -17,6 +17,7 @@ export default defineConfig({
   },
   test: {
     environment: 'jsdom',
+    setupFiles: ['./src/test/setup.ts'],
     testTimeout: 20000,
     // A browser environment per core starves the pages that load on demand, so few workers share their modules.
     pool: 'vmThreads',

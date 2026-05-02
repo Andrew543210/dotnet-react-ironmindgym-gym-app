@@ -5,8 +5,12 @@ obj/
 *.user
 *.suo
 TestResults/
+coverage/
 .sonarqube/
 artifacts/
 .env
 .env.*
 !.env.example
+node_modules/
+IronMindGym/wwwroot/
+*.tsbuildinfo

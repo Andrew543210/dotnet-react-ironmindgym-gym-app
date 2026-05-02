@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { api } from '../api/client';
 import { translate } from '../test/harness';
 import { en } from './en';
 import type { MessageKey } from './i18n';
@@ -60,5 +61,24 @@ describe('texts', () => {
     expect(currentLanguage()).toBe('uk');
     expect(document.documentElement.lang).toBe('uk');
     expect(translate('common.exercise')).toBe(uk['common.exercise']);
+  });
+});
+
+describe('requests', () => {
+  it('ask the server for names in the interface language', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response('{}', { status: 200, headers: { 'Content-Type': 'application/json' } }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    setLanguage('uk');
+    await api.get('/api/dashboard');
+
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect((init.headers as Record<string, string>)['Accept-Language']).toBe('uk');
+  });
+
+  it('show connection errors in the interface language', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
+    setLanguage('uk');
+    await expect(api.get('/api/dashboard')).rejects.toThrow(uk['errors.offline']);
   });
 });

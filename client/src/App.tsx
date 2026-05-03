@@ -1,3 +1,9 @@
+import { SessionProvider } from './SessionProvider';
+
 export function App() {
-  return <h1>IronMind</h1>;
+  return (
+    <SessionProvider>
+      <h1>IronMind</h1>
+    </SessionProvider>
+  );
 }

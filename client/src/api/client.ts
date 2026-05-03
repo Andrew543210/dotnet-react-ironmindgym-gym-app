@@ -36,6 +36,11 @@ interface ProblemDetails {
 }
 
 let csrfToken: string | null = null;
+let onSessionEnded: (() => void) | null = null;
+
+export function whenSessionEnds(handler: () => void) {
+  onSessionEnded = handler;
+}
 
 export function forgetCsrfToken() {
   csrfToken = null;
@@ -55,6 +60,7 @@ export async function request<T>(method: Method, url: string, body?: unknown, op
     }
   }
   if (response.status === 401) {
+    onSessionEnded?.();
     throw new ApiError(401, { key: 'errors.sessionEnded' });
   }
   if (!response.ok) throw await toApiError(response);

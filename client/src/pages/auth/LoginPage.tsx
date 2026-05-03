@@ -1,5 +1,5 @@
 import { useState, type SubmitEvent } from 'react';
-import { Navigate, useLocation } from 'react-router';
+import { Link, Navigate, useLocation } from 'react-router';
 import { api } from '../../api/client';
 import type { Session } from '../../api/types/session';
 import { Field } from '../../components/Field';
@@ -54,6 +54,7 @@ export function LoginPage() {
         </div>
         <div className="col-12 d-flex flex-wrap gap-2">
           <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? t('login.submitting') : t('login.submit')}</button>
+          <Link to="/register" className="btn btn-outline-secondary">{t('login.register')}</Link>
         </div>
       </form>
     </AuthLayout>

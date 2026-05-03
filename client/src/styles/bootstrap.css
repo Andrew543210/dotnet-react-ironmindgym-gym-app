@@ -17,7 +17,8 @@
 .btn:active {
     transform: translateY(1px);
 }
-.btn-primary {
+.btn-primary,
+.btn-success {
     --bs-btn-color: #111518;
     --bs-btn-bg: #eceff1;
     --bs-btn-border-color: #eceff1;
@@ -31,6 +32,20 @@
     --bs-btn-disabled-bg: #eceff1;
     --bs-btn-disabled-border-color: #eceff1;
     --bs-btn-focus-shadow-rgb: 236, 239, 241;
+}
+.btn-outline-secondary {
+    --bs-btn-color: #d1d8de;
+    --bs-btn-border-color: #3b444c;
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-bg: #292f35;
+    --bs-btn-hover-border-color: #59656e;
+    --bs-btn-active-color: #fff;
+    --bs-btn-active-bg: #292f35;
+    --bs-btn-active-border-color: #59656e;
+    --bs-btn-disabled-color: #d1d8de;
+    --bs-btn-disabled-bg: transparent;
+    --bs-btn-disabled-border-color: #3b444c;
+    --bs-btn-focus-shadow-rgb: 209, 216, 222;
 }
 .form-label {
     color: #bfc8cf;

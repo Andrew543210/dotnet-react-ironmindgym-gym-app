@@ -1,5 +1,7 @@
 import type { ChangeEvent } from 'react';
 
+export const USERNAME_PATTERN = String.raw`[A-Za-z0-9_.\-]{2,50}`;
+
 type TextField<T> = { [K in keyof T]: T[K] extends string ? K : never }[keyof T] & string;
 
 // Each text field gets the id its label points at, its value and a handler that replaces only that field.

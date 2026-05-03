@@ -21,3 +21,8 @@ export function Field({ id, label, column = 'col-12', hint, 'aria-describedby': 
     </div>
   );
 }
+
+// A field with a fractional step opens the keyboard with a decimal point on a phone.
+export function NumberField({ step = 1, ...field }: FieldProps) {
+  return <Field {...field} type="number" step={step} inputMode={step === 1 ? 'numeric' : 'decimal'} />;
+}

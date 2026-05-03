@@ -5,6 +5,7 @@ export const uk: Translation = {
   'common.exercise': 'Вправа',
   'common.email': 'Електронна пошта',
   'common.password': 'Пароль',
+  'common.username': 'Ім’я користувача',
 
   'unit.kg': '{value} кг',
 
@@ -39,6 +40,19 @@ export const uk: Translation = {
   'login.remember': 'Запам’ятати мене',
   'login.submit': 'Увійти',
   'login.submitting': 'Вхід…',
+  'login.register': 'Зареєструватися',
   'login.welcome': 'Вітаємо, {name}!',
+  'register.title': 'Реєстрація',
+  'register.heading': 'Зробіть простір своїм',
+  'register.intro': 'Створіть акаунт і задайте свій ритм тренувань.',
+  'register.usernameHint': '2–50 латинських літер, цифр, підкреслень, крапок або дефісів.',
+  'register.age': 'Вік',
+  'register.passwordHint': 'Щонайменше 10 символів.',
+  'register.confirm': 'Повторіть пароль',
+  'register.mismatch': 'Паролі мають збігатися.',
+  'register.submit': 'Створити акаунт',
+  'register.submitting': 'Створення…',
+  'register.back': 'Назад до входу',
+  'register.done': 'Реєстрація успішна. Завершіть початкове налаштування.',
   'settings.saved': 'Профіль оновлено.',
 };

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { setLanguage } from '../i18n/language';
 import { uk } from '../i18n/uk';
-import { ApiError, CSRF_PROBLEM, api, errorMessages } from './client';
+import { ApiError, CSRF_PROBLEM, FormError, api, errorMessages } from './client';
 
 function json(status: number, body: unknown, contentType = 'application/json') {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': contentType } });
@@ -55,9 +55,11 @@ describe('api', () => {
   it('words its own messages when they are shown, so they follow a change of language', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
     const offline = await api.get('/api/dashboard').catch((e: unknown) => e);
+    const mismatch = new FormError({ key: 'register.mismatch' });
 
     setLanguage('uk');
 
     expect(errorMessages(offline)).toEqual([uk['errors.offline']]);
+    expect(errorMessages(mismatch)).toEqual([uk['register.mismatch']]);
   });
 });

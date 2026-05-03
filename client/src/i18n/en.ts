@@ -3,6 +3,7 @@ export const en = {
   'common.exercise': 'Exercise',
   'common.email': 'Email',
   'common.password': 'Password',
+  'common.username': 'Username',
 
   'unit.kg': '{value} kg',
 
@@ -37,6 +38,19 @@ export const en = {
   'login.remember': 'Remember me',
   'login.submit': 'Sign in',
   'login.submitting': 'Signing in…',
+  'login.register': 'Register',
   'login.welcome': 'Welcome, {name}!',
+  'register.title': 'Register',
+  'register.heading': 'Make it yours',
+  'register.intro': 'Create an account and build your training rhythm.',
+  'register.usernameHint': '2–50 letters, numbers, underscores, dots or hyphens.',
+  'register.age': 'Age',
+  'register.passwordHint': 'At least 10 characters.',
+  'register.confirm': 'Confirm password',
+  'register.mismatch': 'Passwords must match.',
+  'register.submit': 'Create account',
+  'register.submitting': 'Creating…',
+  'register.back': 'Back to login',
+  'register.done': 'Registration successful. Complete your initial setup.',
   'settings.saved': 'Profile updated.',
 } as const;

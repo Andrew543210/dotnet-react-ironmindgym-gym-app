@@ -21,6 +21,15 @@ export class ApiError extends Error {
   }
 }
 
+export class FormError extends Error {
+  readonly text: Text;
+
+  constructor(text: Text) {
+    super(translateText(text));
+    this.text = text;
+  }
+}
+
 type Method = 'GET' | 'POST' | 'PUT' | 'DELETE';
 
 export interface RequestOptions {
@@ -77,6 +86,7 @@ export const api = {
 
 export function errorMessages(error: unknown): string[] {
   if (error instanceof ApiError) return error.messages;
+  if (error instanceof FormError) return [translateText(error.text)];
   return [translateText({ key: 'errors.generic' })];
 }
 

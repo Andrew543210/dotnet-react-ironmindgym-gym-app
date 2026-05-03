@@ -11,3 +11,11 @@ function reused<T, O>(create: (locale: string, options: O) => T): (locale: strin
   };
 }
 export const numberFormat = reused((locale, options: Intl.NumberFormatOptions) => new Intl.NumberFormat(locale, options));
+
+export function deviceTimeZone(): string {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+  } catch {
+    return '';
+  }
+}

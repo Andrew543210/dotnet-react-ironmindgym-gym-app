@@ -3,6 +3,8 @@ import type { Translation } from './i18n';
 // The athlete is addressed as «ви», which also keeps the texts free of gendered forms.
 export const uk: Translation = {
   'common.exercise': 'Вправа',
+  'common.email': 'Електронна пошта',
+  'common.password': 'Пароль',
 
   'unit.kg': '{value} кг',
 
@@ -24,6 +26,19 @@ export const uk: Translation = {
   'notFound.title': 'Не знайдено',
   'notFound.text': 'Такої сторінки немає.',
   'notFound.back': 'Повернутися до огляду',
+
+  'auth.eyebrow': 'Тренування за тренуванням',
+  'auth.story1': 'Приходьте.',
+  'auth.story2': 'Ставайте сильнішими.',
+  'auth.story3': 'Повторюйте.',
+  'auth.storyText': 'Одне місце для тренувань, харчування й кожної маленької перемоги на шляху.',
+  'auth.formEyebrow': 'Ваш наступний розділ',
+  'login.title': 'Вхід',
+  'login.heading': 'З поверненням',
+  'login.intro': 'Продовжуйте з того місця, де зупинилися.',
+  'login.remember': 'Запам’ятати мене',
+  'login.submit': 'Увійти',
+  'login.submitting': 'Вхід…',
   'login.welcome': 'Вітаємо, {name}!',
   'settings.saved': 'Профіль оновлено.',
 };

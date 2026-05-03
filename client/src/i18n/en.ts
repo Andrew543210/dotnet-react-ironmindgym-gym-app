@@ -1,6 +1,8 @@
 // Every key needs a Ukrainian text in uk.ts; the compiler checks it.
 export const en = {
   'common.exercise': 'Exercise',
+  'common.email': 'Email',
+  'common.password': 'Password',
 
   'unit.kg': '{value} kg',
 
@@ -22,6 +24,19 @@ export const en = {
   'notFound.title': 'Not found',
   'notFound.text': 'This page does not exist.',
   'notFound.back': 'Back to the overview',
+
+  'auth.eyebrow': 'Built one session at a time',
+  'auth.story1': 'Show up.',
+  'auth.story2': 'Get stronger.',
+  'auth.story3': 'Repeat.',
+  'auth.storyText': 'One place for your training, nutrition and every small win along the way.',
+  'auth.formEyebrow': 'Your next chapter',
+  'login.title': 'Login',
+  'login.heading': 'Welcome back',
+  'login.intro': 'Pick up where you left off.',
+  'login.remember': 'Remember me',
+  'login.submit': 'Sign in',
+  'login.submitting': 'Signing in…',
   'login.welcome': 'Welcome, {name}!',
   'settings.saved': 'Profile updated.',
 } as const;

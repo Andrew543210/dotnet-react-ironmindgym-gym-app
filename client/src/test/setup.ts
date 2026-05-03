@@ -1,9 +1,12 @@
 import '@testing-library/jest-dom/vitest';
-import { cleanup } from '@testing-library/react';
+import { cleanup, configure } from '@testing-library/react';
 import { afterEach, beforeEach, vi } from 'vitest';
 import { forgetCsrfToken } from '../api/client';
 import { setLanguage } from '../i18n/language';
 import { unmocked } from './harness';
+
+// Pages render many fields; under a parallel run the default one second is too short.
+configure({ asyncUtilTimeout: 5000 });
 
 // Every test runs on the same day; only the date is set, so timers still run.
 beforeEach(() => {

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from './api/client';
 import { useI18n } from './i18n/i18n';
 
@@ -50,6 +50,30 @@ export function useApi<T>(url: string | null, { keepPrevious = false }: ApiOptio
   if (current) return { data: current.data, error: current.error, loading: false, isStale: false, reload };
   const earlier = result && (keepPrevious || result.url === url) ? result.data : undefined;
   return { data: earlier, error: undefined, loading: true, isStale: earlier !== undefined, reload };
+}
+
+// A second tap while the first request runs is ignored, so a double tap cannot save twice.
+export function useAction() {
+  const running = useRef(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<unknown>();
+
+  const run = useCallback(async (action: () => Promise<void>) => {
+    if (running.current) return;
+    running.current = true;
+    setBusy(true);
+    setError(undefined);
+    try {
+      await action();
+    } catch (failure) {
+      setError(failure);
+    } finally {
+      running.current = false;
+      setBusy(false);
+    }
+  }, []);
+
+  return { busy, error, run, setError };
 }
 
 export function usePageTitle(title: string) {

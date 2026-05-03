@@ -1,4 +1,5 @@
 import { render } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { createMemoryRouter, useLocation, type RouteObject } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import { vi } from 'vitest';
@@ -83,4 +84,8 @@ export function renderRoutes(routes: RouteObject[], at: string, session: Session
   const router = createMemoryRouter([...routes, { path: '*', element: <CurrentLocation /> }], { initialEntries: [at] });
   render(<SessionContext.Provider value={session}><RouterProvider router={router} /></SessionContext.Provider>);
   return router;
+}
+
+export function renderPage(path: string, element: ReactNode, at = path, session?: SessionContextValue) {
+  return renderRoutes([{ path, element }], at, session);
 }

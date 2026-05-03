@@ -22,6 +22,8 @@ export default defineConfig({
     // A browser environment per core starves the pages that load on demand, so few workers share their modules.
     pool: 'vmThreads',
     maxWorkers: 4,
+    // Without this a stylesheet imported in a test is empty, so the stylesheet tests would read nothing.
+    css: { include: [/src\/styles\/.+\.css/] },
     coverage: {
       provider: 'v8',
       include: ['src/**/*.{ts,tsx}'],

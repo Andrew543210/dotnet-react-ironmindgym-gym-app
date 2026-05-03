@@ -3,3 +3,21 @@ hr {
     opacity: 0.55;
     margin: 24px 0;
 }
+.empty-state {
+    padding: 32px;
+    text-align: center;
+    color: #919da7;
+    border: 1px dashed #35414b;
+    border-radius: 12px;
+}
+.empty-state strong,
+.empty-state .empty-state-title {
+    display: block;
+    color: #ced6dd;
+    margin-bottom: 8px;
+}
+.empty-state .empty-state-title {
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: normal;
+}

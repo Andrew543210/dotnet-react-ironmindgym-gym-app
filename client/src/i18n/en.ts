@@ -14,4 +14,12 @@ export const en = {
   'errors.server': 'The server could not complete this. Please try again.',
   'errors.request': 'This request could not be completed.',
   'errors.requestFailed': 'Request failed ({status}).',
+  'nav.skip': 'Skip to content',
+  'topbar.journal': 'Your personal training journal',
+  'topbar.public': 'Train. Track. Progress.',
+  'footer.motto': 'Progress is personal. Keep yours moving.',
+
+  'notFound.title': 'Not found',
+  'notFound.text': 'This page does not exist.',
+  'notFound.back': 'Back to the overview',
 } as const;

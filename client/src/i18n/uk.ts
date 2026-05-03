@@ -16,4 +16,12 @@ export const uk: Translation = {
   'errors.server': 'Сервер не зміг це виконати. Спробуйте ще раз.',
   'errors.request': 'Цей запит не вдалося виконати.',
   'errors.requestFailed': 'Запит не вдався ({status}).',
+  'nav.skip': 'Перейти до вмісту',
+  'topbar.journal': 'Ваш особистий щоденник тренувань',
+  'topbar.public': 'Тренуйтеся. Записуйте. Прогресуйте.',
+  'footer.motto': 'Прогрес у кожного свій. Не зупиняйтеся.',
+
+  'notFound.title': 'Не знайдено',
+  'notFound.text': 'Такої сторінки немає.',
+  'notFound.back': 'Повернутися до огляду',
 };

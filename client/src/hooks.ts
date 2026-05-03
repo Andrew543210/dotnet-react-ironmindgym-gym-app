@@ -51,3 +51,9 @@ export function useApi<T>(url: string | null, { keepPrevious = false }: ApiOptio
   const earlier = result && (keepPrevious || result.url === url) ? result.data : undefined;
   return { data: earlier, error: undefined, loading: true, isStale: earlier !== undefined, reload };
 }
+
+export function usePageTitle(title: string) {
+  useEffect(() => {
+    document.title = `${title} · IronMind`;
+  }, [title]);
+}

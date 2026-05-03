@@ -1,0 +1,92 @@
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 1.1rem;
+    font-weight: 850;
+    letter-spacing: 0.06em;
+    /* The name is written as a word, so a screen reader says it rather than spelling the capitals. */
+    text-transform: uppercase;
+    text-decoration: none;
+    line-height: 1.4;
+}
+.brand img {
+    width: 38px;
+    height: 38px;
+    object-fit: cover;
+    border-radius: 10px;
+}
+.brand small {
+    text-transform: uppercase;
+    display: block;
+    font-size: 0.48rem;
+    color: var(--muted);
+    letter-spacing: 0.14em;
+    font-weight: 500;
+}
+.page-shell {
+    margin-left: 238px;
+    min-width: 0;
+}
+.public-shell .page-shell {
+    margin-left: 0;
+}
+.topbar {
+    min-height: 80px;
+    padding: 20px 42px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--line);
+    gap: 12px;
+}
+.topbar-label,
+.topbar-motto {
+    text-transform: uppercase;
+    font-size: 0.58rem;
+    letter-spacing: 0.17em;
+    color: #858f99;
+}
+.status-dot {
+    display: inline-block;
+    height: 6px;
+    width: 6px;
+    background: var(--green);
+    border-radius: 50%;
+    margin-right: 10px;
+    vertical-align: middle;
+}
+.main-content {
+    padding: 36px 42px 48px;
+    max-width: 1500px;
+    margin: auto;
+    min-height: calc(100vh - 150px);
+}
+.main-content:focus {
+    outline: none;
+}
+.page-footer {
+    padding: 20px 42px;
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.62rem;
+    color: #7d8994;
+    border-top: 1px solid var(--line);
+}
+.page-footer span:first-child {
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+.skip-link {
+    position: fixed;
+    top: -80px;
+    left: 12px;
+    background: white;
+    color: black;
+    z-index: 100;
+    padding: 12px;
+}
+.skip-link:focus {
+    top: 12px;
+}

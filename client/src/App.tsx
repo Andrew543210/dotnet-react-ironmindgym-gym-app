@@ -1,9 +1,14 @@
+import { useState } from 'react';
+import { createBrowserRouter } from 'react-router';
+import { RouterProvider } from 'react-router/dom';
+import { routes } from './routes';
 import { SessionProvider } from './SessionProvider';
 
 export function App() {
+  const [router] = useState(() => createBrowserRouter(routes));
   return (
     <SessionProvider>
-      <h1>IronMind</h1>
+      <RouterProvider router={router} />
     </SessionProvider>
   );
 }

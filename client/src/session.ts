@@ -1,4 +1,4 @@
-import { createContext } from 'react';
+import { createContext, useContext } from 'react';
 import type { Session } from './api/types/session';
 
 export type SessionEnd = 'expired';
@@ -14,3 +14,9 @@ export interface SessionContextValue extends SessionState {
 }
 
 export const SessionContext = createContext<SessionContextValue | null>(null);
+
+export function useSession(): SessionContextValue {
+  const value = useContext(SessionContext);
+  if (!value) throw new Error('useSession must be used inside SessionProvider.');
+  return value;
+}

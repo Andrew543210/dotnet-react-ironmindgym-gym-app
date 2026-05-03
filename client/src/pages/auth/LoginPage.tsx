@@ -13,6 +13,7 @@ import { AuthLayout } from './AuthLayout';
 
 const farewells: Record<SessionEnd, { text: PlainKey; style: string }> = {
   expired: { text: 'errors.sessionEnded', style: 'alert-warning' },
+  signedOut: { text: 'nav.signedOut', style: 'alert-success' },
 };
 
 export function LoginPage() {

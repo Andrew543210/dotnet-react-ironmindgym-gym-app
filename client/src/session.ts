@@ -1,7 +1,7 @@
 import { createContext, useContext } from 'react';
 import type { Session } from './api/types/session';
 
-export type SessionEnd = 'expired';
+export type SessionEnd = 'expired' | 'signedOut';
 
 export interface SessionState {
   loaded: boolean;
@@ -11,6 +11,7 @@ export interface SessionState {
 
 export interface SessionContextValue extends SessionState {
   signedIn: (session: Session) => void;
+  signOut: () => Promise<void>;
 }
 
 export const SessionContext = createContext<SessionContextValue | null>(null);

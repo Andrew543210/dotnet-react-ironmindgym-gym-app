@@ -15,7 +15,7 @@ export const athlete: Session = {
 export function sessionContext(session: Session | null = athlete, overrides: Partial<SessionContextValue> = {}): SessionContextValue {
   return {
     loaded: true, endedBy: null, session,
-    signedIn: () => {},
+    signedIn: () => {}, signOut: async () => {},
     ...overrides,
   };
 }

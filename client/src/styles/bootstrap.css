@@ -17,6 +17,11 @@
 .btn:active {
     transform: translateY(1px);
 }
+.btn-sm {
+    padding: 7px 13px;
+    min-height: 38px;
+    font-size: 0.72rem;
+}
 .btn-primary,
 .btn-success {
     --bs-btn-color: #111518;

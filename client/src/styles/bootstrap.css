@@ -1,3 +1,10 @@
 input[type="number"] {
     font-variant-numeric: tabular-nums;
 }
+.alert {
+    background: #18231e;
+    color: #c2d9c7;
+    border: 1px solid #314b3c;
+    border-radius: 9px;
+    font-size: 0.85rem;
+}

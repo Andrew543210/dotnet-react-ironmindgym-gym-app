@@ -24,4 +24,6 @@ export const uk: Translation = {
   'notFound.title': 'Не знайдено',
   'notFound.text': 'Такої сторінки немає.',
   'notFound.back': 'Повернутися до огляду',
+  'login.welcome': 'Вітаємо, {name}!',
+  'settings.saved': 'Профіль оновлено.',
 };

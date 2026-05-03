@@ -1,5 +1,23 @@
+import { render } from '@testing-library/react';
+import { createMemoryRouter, useLocation, type RouteObject } from 'react-router';
+import { RouterProvider } from 'react-router/dom';
 import { vi } from 'vitest';
-import { translateText, type Text, type Translate } from '../i18n/i18n';
+import type { Session } from '../api/types/session';
+import type { FlashState } from '../flash';
+import { translateText, useI18n, type Text, type Translate } from '../i18n/i18n';
+import { SessionContext, type SessionContextValue } from '../session';
+
+export const athlete: Session = {
+  id: 5, username: 'athlete', email: 'athlete@example.com', timeZone: 'Europe/Kyiv', setupComplete: true, language: 'en',
+};
+
+export function sessionContext(session: Session | null = athlete, overrides: Partial<SessionContextValue> = {}): SessionContextValue {
+  return {
+    loaded: true, endedBy: null, session,
+    signedIn: () => {},
+    ...overrides,
+  };
+}
 
 export function respond(status: number, body?: unknown) {
   return new Response(body === undefined ? null : JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
@@ -53,3 +71,16 @@ export function held<T>(body: T) {
 }
 
 export const translate: Translate = (key, ...params) => translateText({ key, params: params[0] } as Text);
+
+function CurrentLocation() {
+  const location = useLocation();
+  const { show } = useI18n();
+  const state = location.state as FlashState | null;
+  return <p data-testid="location">{location.pathname}{location.search}{state?.message ? ` ${show(state.message)}` : ''}</p>;
+}
+
+export function renderRoutes(routes: RouteObject[], at: string, session: SessionContextValue = sessionContext()) {
+  const router = createMemoryRouter([...routes, { path: '*', element: <CurrentLocation /> }], { initialEntries: [at] });
+  render(<SessionContext.Provider value={session}><RouterProvider router={router} /></SessionContext.Provider>);
+  return router;
+}

@@ -22,4 +22,6 @@ export const en = {
   'notFound.title': 'Not found',
   'notFound.text': 'This page does not exist.',
   'notFound.back': 'Back to the overview',
+  'login.welcome': 'Welcome, {name}!',
+  'settings.saved': 'Profile updated.',
 } as const;

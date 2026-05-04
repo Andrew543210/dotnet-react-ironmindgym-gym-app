@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
 import { useI18n } from '../../i18n/i18n';
+import { LanguageSwitch } from '../LanguageSwitch';
 
 interface TopbarProps {
   signedIn: boolean;
@@ -15,6 +16,7 @@ export function Topbar({ signedIn, signingOut, onSignOut }: TopbarProps) {
         ? <div><span className="status-dot"></span><span className="topbar-label">{t('topbar.journal')}</span></div>
         : <Link className="brand" to="/login">IronMind</Link>}
       <div className="d-flex align-items-center gap-3">
+        <LanguageSwitch />
         {signedIn ? (
           <button type="button" className="btn btn-sm btn-outline-secondary" disabled={signingOut} onClick={onSignOut}>{t('nav.signOut')}</button>
         ) : <span className="text-muted small topbar-motto">{t('topbar.public')}</span>}

@@ -90,3 +90,31 @@
 .skip-link:focus {
     top: 12px;
 }
+.language-switch {
+    display: inline-flex;
+    border: 1px solid #3b444c;
+    border-radius: 6px;
+    overflow: hidden;
+}
+.language-switch button {
+    min-width: 44px;
+    min-height: 32px;
+    padding: 0 10px;
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+}
+.language-switch button + button {
+    border-left: 1px solid #3b444c;
+}
+.language-switch button.active {
+    background: var(--white);
+    color: #111518;
+}
+.language-switch button:focus-visible {
+    outline: 2px solid var(--green);
+    outline-offset: -2px;
+}

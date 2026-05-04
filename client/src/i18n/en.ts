@@ -24,6 +24,7 @@ export const en = {
   'topbar.journal': 'Your personal training journal',
   'topbar.public': 'Train. Track. Progress.',
   'footer.motto': 'Progress is personal. Keep yours moving.',
+  'language.label': 'Interface language',
 
   'notFound.title': 'Not found',
   'notFound.text': 'This page does not exist.',

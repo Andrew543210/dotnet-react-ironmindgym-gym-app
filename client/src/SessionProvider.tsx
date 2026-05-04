@@ -1,7 +1,15 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { api, ApiError, forgetCsrfToken, whenSessionEnds } from './api/client';
 import type { Session } from './api/types/session';
+import { currentLanguage, setLanguage } from './i18n/language';
 import { SessionContext, type SessionContextValue, type SessionEnd, type SessionState } from './session';
+
+// The account's saved language wins after sign-in, so every device shows the same one.
+function adoptLanguage(session: Session | null | undefined) {
+  if (!session) return;
+  if (session.language) setLanguage(session.language);
+  else api.put('/api/profile/language', { language: currentLanguage() }).catch(() => undefined);
+}
 
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<SessionState>({ loaded: false, session: null, endedBy: null });
@@ -15,6 +23,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     api.get<Session | undefined>('/api/session').then(
       (session) => {
         if (!active) return;
+        adoptLanguage(session);
         setState({ loaded: true, session: session ?? null, endedBy: null });
       },
       () => active && setState((current) => ({ ...current, loaded: true })),
@@ -33,6 +42,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       ...state,
       signedIn(session) {
         forgetCsrfToken();
+        adoptLanguage(session);
         setState({ loaded: true, session, endedBy: null });
       },
       async signOut() {

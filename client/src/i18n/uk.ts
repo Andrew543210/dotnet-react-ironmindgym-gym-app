@@ -26,6 +26,7 @@ export const uk: Translation = {
   'topbar.journal': 'Ваш особистий щоденник тренувань',
   'topbar.public': 'Тренуйтеся. Записуйте. Прогресуйте.',
   'footer.motto': 'Прогрес у кожного свій. Не зупиняйтеся.',
+  'language.label': 'Мова інтерфейсу',
 
   'notFound.title': 'Не знайдено',
   'notFound.text': 'Такої сторінки немає.',

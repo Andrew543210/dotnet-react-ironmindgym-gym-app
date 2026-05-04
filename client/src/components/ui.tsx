@@ -1,4 +1,6 @@
+import type { ReactNode } from 'react';
 import { errorMessages } from '../api/client';
+import { useI18n } from '../i18n/i18n';
 
 export function ErrorAlert({ error }: { error: unknown }) {
   if (!error) return null;
@@ -11,5 +13,24 @@ export function ErrorAlert({ error }: { error: unknown }) {
         </ul>
       )}
     </div>
+  );
+}
+
+export function PageLoading() {
+  const { t } = useI18n();
+  return <p className="text-muted" role="status">{t('common.loading')}</p>;
+}
+
+// A page without a heading until its data comes passes `title`, so it always has its h1.
+export function PageState({ error, loading, title }: { error: unknown; loading: boolean; title?: string }) {
+  let state: ReactNode = null;
+  if (error) state = <ErrorAlert error={error} />;
+  else if (loading) state = <PageLoading />;
+  if (title === undefined) return state;
+  return (
+    <>
+      <h1 className="h2">{title}</h1>
+      {state}
+    </>
   );
 }

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { api, ApiError, forgetCsrfToken, whenSessionEnds } from './api/client';
 import type { Session } from './api/types/session';
 import { currentLanguage, setLanguage } from './i18n/language';
@@ -33,6 +33,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
+  const refresh = useCallback(async () => {
+    const session = await api.get<Session | undefined>('/api/session');
+    setState({ loaded: true, session: session ?? null, endedBy: null });
+  }, []);
+
   const value = useMemo<SessionContextValue>(() => {
     const signedOut = (reason: SessionEnd) => {
       forgetCsrfToken();
@@ -54,8 +59,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         }
         signedOut('signedOut');
       },
+      refresh,
     };
-  }, [state]);
+  }, [state, refresh]);
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }

@@ -1,5 +1,8 @@
 // Every key needs a Ukrainian text in uk.ts; the compiler checks it.
 export const en = {
+  'common.loading': 'Loading…',
+  'common.save': 'Save',
+  'common.saving': 'Saving…',
   'common.exercise': 'Exercise',
   'common.email': 'Email',
   'common.password': 'Password',
@@ -61,5 +64,17 @@ export const en = {
   'register.submitting': 'Creating…',
   'register.back': 'Back to login',
   'register.done': 'Registration successful. Complete your initial setup.',
+
+  'setup.title': 'Initial Setup',
+  'setup.intro': 'These numbers set your starting rank and weekly plan. You can change them later in your profile.',
+  'setup.weight': 'Weight (kg)',
+  'setup.height': 'Height (cm)',
+  'setup.liftHint': 'Heaviest weight you can lift for one clean rep. Enter 0 for a lift you do not train yet; heavier logged sets replace these numbers automatically.',
+  'setup.bench': 'Bench press (kg)',
+  'setup.squat': 'Back squat (kg)',
+  'setup.deadlift': 'Deadlift (kg)',
+  'setup.workoutsPerWeek': 'Workouts per week',
+  'setup.splitType': 'Split type',
+  'setup.saved': 'Initial setup data saved.',
   'settings.saved': 'Profile updated.',
 } as const;

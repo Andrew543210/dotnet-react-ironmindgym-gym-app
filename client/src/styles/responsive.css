@@ -91,7 +91,8 @@
     .btn-sm {
         min-height: 42px;
     }
-    .form-control {
+    .form-control,
+    .form-select {
         font-size: 16px;
         min-height: 50px;
     }

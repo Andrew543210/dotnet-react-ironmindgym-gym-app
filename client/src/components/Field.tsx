@@ -26,3 +26,16 @@ export function Field({ id, label, column = 'col-12', hint, 'aria-describedby': 
 export function NumberField({ step = 1, ...field }: FieldProps) {
   return <Field {...field} type="number" step={step} inputMode={step === 1 ? 'numeric' : 'decimal'} />;
 }
+
+interface SelectFieldProps extends ComponentProps<'select'>, Labelled {
+  id: string;
+}
+
+export function SelectField({ id, label, column = 'col-12', children, ...select }: SelectFieldProps) {
+  return (
+    <div className={column}>
+      <label htmlFor={id} className="form-label">{label}</label>
+      <select {...select} id={id} className="form-select">{children}</select>
+    </div>
+  );
+}

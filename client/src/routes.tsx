@@ -1,13 +1,21 @@
+import type { ComponentType } from 'react';
 import type { RouteObject } from 'react-router';
 import { Layout } from './components/Layout';
+import { RequireSession } from './components/RequireSession';
 import { RouteError } from './components/RouteError';
+import { PageLoading } from './components/ui';
 import { LoginPage } from './pages/auth/LoginPage';
 import { RegisterPage } from './pages/auth/RegisterPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 
+function page<M>(load: () => Promise<M>, name: keyof M): RouteObject['lazy'] {
+  return async () => ({ Component: (await load())[name] as ComponentType });
+}
+
 export const routes: RouteObject[] = [
   {
     element: <Layout />,
+    hydrateFallbackElement: <PageLoading />,
     // A failing page is replaced inside the layout, so the navigation stays usable.
     errorElement: <RouteError />,
     children: [
@@ -16,6 +24,12 @@ export const routes: RouteObject[] = [
         children: [
           { path: '/login', element: <LoginPage /> },
           { path: '/register', element: <RegisterPage /> },
+          {
+            element: <RequireSession />,
+            children: [
+              { path: '/setup', lazy: page(() => import('./pages/SetupPage'), 'SetupPage') },
+            ],
+          },
           { path: '*', element: <NotFoundPage /> },
         ],
       },

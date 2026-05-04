@@ -2,6 +2,9 @@ import type { Translation } from './i18n';
 
 // The athlete is addressed as «ви», which also keeps the texts free of gendered forms.
 export const uk: Translation = {
+  'common.loading': 'Завантаження…',
+  'common.save': 'Зберегти',
+  'common.saving': 'Збереження…',
   'common.exercise': 'Вправа',
   'common.email': 'Електронна пошта',
   'common.password': 'Пароль',
@@ -63,5 +66,17 @@ export const uk: Translation = {
   'register.submitting': 'Створення…',
   'register.back': 'Назад до входу',
   'register.done': 'Реєстрація успішна. Завершіть початкове налаштування.',
+
+  'setup.title': 'Початкове налаштування',
+  'setup.intro': 'Ці числа визначають ваш стартовий ранг і тижневий план. Пізніше їх можна змінити в профілі.',
+  'setup.weight': 'Вага (кг)',
+  'setup.height': 'Зріст (см)',
+  'setup.liftHint': 'Найбільша вага, з якою ви виконуєте одне чисте повторення. Для вправи, яку ще не тренуєте, введіть 0; важчі записані підходи автоматично замінять ці числа.',
+  'setup.bench': 'Жим лежачи (кг)',
+  'setup.squat': 'Присідання зі штангою (кг)',
+  'setup.deadlift': 'Станова тяга (кг)',
+  'setup.workoutsPerWeek': 'Тренувань на тиждень',
+  'setup.splitType': 'Тип спліту',
+  'setup.saved': 'Дані початкового налаштування збережено.',
   'settings.saved': 'Профіль оновлено.',
 };

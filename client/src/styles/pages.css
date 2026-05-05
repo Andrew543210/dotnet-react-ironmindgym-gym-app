@@ -128,6 +128,33 @@ hr {
     background: #c9d8d0;
     height: 100%;
 }
+.rank-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+    gap: 8px;
+    margin-top: 22px;
+}
+.rank-item {
+    padding: 14px 12px;
+    background: #0e1215;
+    border: 1px solid #272f36;
+    border-radius: 8px;
+    font-size: 0.72rem;
+    color: #7a8791;
+}
+.rank-item strong {
+    display: block;
+    color: #a8b4bd;
+    font-weight: 500;
+    margin-top: 4px;
+}
+.rank-item.current {
+    background: #242e2b;
+    border-color: #60796c;
+}
+.rank-item.current strong {
+    color: #dfede4;
+}
 .auth-layout {
     display: grid;
     grid-template-columns: 1fr 1fr;

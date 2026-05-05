@@ -54,6 +54,7 @@ h4,
 h5,
 h6,
 .h2,
+.h3,
 .h4 {
     color: var(--white);
     font-weight: 650;

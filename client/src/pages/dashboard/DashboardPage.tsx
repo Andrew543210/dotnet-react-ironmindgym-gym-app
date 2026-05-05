@@ -6,6 +6,7 @@ import { useApi, usePageTitle } from '../../hooks';
 import { useI18n } from '../../i18n/i18n';
 import { useAthlete } from '../../session';
 import { Hero } from './Hero';
+import { RankCard } from './RankCard';
 import { RecentWorkouts } from './RecentWorkouts';
 import { Summary } from './Summary';
 
@@ -28,6 +29,9 @@ export function DashboardPage() {
 
       <Hero />
       <Summary data={data} />
+
+      <SectionHeading title={t('dashboard.journey')} to="/progress" link={t('dashboard.viewProgress')} />
+      <RankCard data={data} />
 
       <div className="row g-4 mt-1">
         <div className="col-12">

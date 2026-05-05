@@ -6,7 +6,7 @@ import { DashboardPage } from './DashboardPage';
 
 const routes = [{ path: '/', element: <DashboardPage /> }];
 
-it('brings the week and the sessions together', async () => {
+it('brings the week, rank and sessions together', async () => {
   mockApi({
     'GET /api/dashboard': overview,
   });
@@ -16,6 +16,10 @@ it('brings the week and the sessions together', async () => {
   expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent("Let's build, athlete.");
   expect(screen.getByRole('heading', { level: 2, name: 'Recent sessions' })).toBeInTheDocument();
   expect(screen.getByRole('img', { name: 'Weekly completion 66%' })).toBeInTheDocument();
+  expect(screen.getAllByText('Gym Centurion')).toHaveLength(2);
+  expect(screen.getByRole('meter', { name: 'Position on the rank scale' })).toHaveAttribute('aria-valuenow', '60');
+  expect(screen.getAllByText('Gym Centurion')[1]?.closest('.rank-item')).toHaveAttribute('aria-current', 'true');
+  expect(screen.getByText('Noodle Nomad').closest('.rank-item')).not.toHaveAttribute('aria-current');
   expect(screen.getByRole('link', { name: /Legs day/ })).toHaveAttribute('href', '/workouts/4');
 });
 

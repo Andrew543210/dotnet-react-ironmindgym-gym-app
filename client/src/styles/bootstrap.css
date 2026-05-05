@@ -1,3 +1,14 @@
+.card {
+    --bs-card-bg: var(--panel);
+    --bs-card-border-color: var(--line);
+    --bs-card-border-radius: 13px;
+    --bs-card-inner-border-radius: 12px;
+    color: var(--white);
+    overflow: hidden;
+}
+.card-body {
+    padding: 24px;
+}
 .btn {
     border-radius: 8px;
     padding: 10px 18px;

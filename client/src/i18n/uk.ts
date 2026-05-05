@@ -11,8 +11,10 @@ export const uk: Translation = {
   'common.username': 'Ім’я користувача',
 
   'unit.kg': '{value} кг',
+  'unit.kgShort': 'кг',
 
   'count.sets': { one: '{count} підхід', few: '{count} підходи', many: '{count} підходів', other: '{count} підходу' },
+  'count.minutes': { one: '{count} хвилина', few: '{count} хвилини', many: '{count} хвилин', other: '{count} хвилини' },
 
   'errors.sessionEnded': 'Сесія завершилася. Увійдіть знову.',
   'errors.generic': 'Щось пішло не так. Спробуйте ще раз.',
@@ -22,6 +24,8 @@ export const uk: Translation = {
   'errors.server': 'Сервер не зміг це виконати. Спробуйте ще раз.',
   'errors.request': 'Цей запит не вдалося виконати.',
   'errors.requestFailed': 'Запит не вдався ({status}).',
+
+  'nav.overview': 'Огляд',
   'nav.signOut': 'Вийти',
   'nav.signOutFailed': 'Не вдалося вийти, тож ви досі в системі.',
   'nav.signedOut': 'Ви вийшли з акаунта.',
@@ -78,5 +82,27 @@ export const uk: Translation = {
   'setup.workoutsPerWeek': 'Тренувань на тиждень',
   'setup.splitType': 'Тип спліту',
   'setup.saved': 'Дані початкового налаштування збережено.',
+
+  'dashboard.eyebrow': 'Ваш день',
+  'dashboard.greeting': 'До справи, {name}.',
+  'dashboard.heroLabel': 'Почніть наступне тренування',
+  'dashboard.heroEyebrow': 'Зусилля накопичуються.',
+  'dashboard.hero1': 'Трохи сильніші.',
+  'dashboard.hero2': 'З кожним тренуванням.',
+  'dashboard.heroText': 'Наступний особистий рекорд починається з того, що ви прийшли сьогодні.',
+  'dashboard.start': 'Почати тренування',
+  'dashboard.thisWeek': 'Цього тижня',
+  'dashboard.weekPlan': { one: '/ {count} тренування', few: '/ {count} тренування', many: '/ {count} тренувань', other: '/ {count} тренування' },
+  'dashboard.weeklyMeter': 'Тижневий план виконано на {percent}%',
+  'dashboard.strength': 'Коефіцієнт сили',
+  'dashboard.timesBodyweight': '× вага тіла',
+  'dashboard.strengthNote': 'Жим + присідання + станова тяга',
+  'dashboard.bodyweight': 'Вага тіла',
+  'dashboard.sessions': 'Усього тренувань',
+  'dashboard.sessionsNote': 'Кожне має значення.',
+  'dashboard.recent': 'Останні тренування',
+  'dashboard.history': 'Уся історія',
+  'dashboard.emptyTitle': 'Ваш щоденник готовий.',
+  'dashboard.emptyText': 'Запишіть перше тренування — і почне складатися картина вашого прогресу.',
   'settings.saved': 'Профіль оновлено.',
 };

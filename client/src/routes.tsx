@@ -27,6 +27,7 @@ export const routes: RouteObject[] = [
           {
             element: <RequireSession />,
             children: [
+              { path: '/', lazy: page(() => import('./pages/dashboard/DashboardPage'), 'DashboardPage') },
               { path: '/setup', lazy: page(() => import('./pages/SetupPage'), 'SetupPage') },
             ],
           },

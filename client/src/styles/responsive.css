@@ -52,8 +52,33 @@
         font-weight: 750;
         letter-spacing: 0.07em;
     }
+    .card-body {
+        padding: 20px;
+    }
     .h2 {
         margin-bottom: 22px;
+    }
+    .dashboard-hero {
+        padding: 26px;
+        min-height: 265px;
+    }
+    .dashboard-hero img {
+        object-position: 65% center;
+    }
+    .hero-copy p:not(.hero-title) {
+        max-width: 240px;
+    }
+    .dashboard-greeting .date-label {
+        display: none;
+    }
+    .stat-card {
+        min-height: 135px;
+    }
+    .stat-value {
+        font-size: 1.7rem;
+    }
+    .stat-label {
+        font-size: 0.55rem;
     }
     .page-footer {
         padding-inline: 16px;
@@ -95,6 +120,9 @@
     .form-select {
         font-size: 16px;
         min-height: 50px;
+    }
+    .stat-card .card-body {
+        padding: 18px;
     }
 }
 @media (prefers-reduced-motion: reduce) {

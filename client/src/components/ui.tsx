@@ -34,3 +34,16 @@ export function PageState({ error, loading, title }: { error: unknown; loading: 
     </>
   );
 }
+
+export function EmptyState({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div className="empty-state">
+      <strong>{title}</strong>
+      {children}
+    </div>
+  );
+}
+
+export function Glyph({ children }: { children: string }) {
+  return <span aria-hidden="true">{children}</span>;
+}

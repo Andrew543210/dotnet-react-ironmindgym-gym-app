@@ -22,3 +22,9 @@ export function useSession(): SessionContextValue {
   if (!value) throw new Error('useSession must be used inside SessionProvider.');
   return value;
 }
+
+export function useAthlete(): Session {
+  const { session } = useSession();
+  if (!session) throw new Error('useAthlete must be used on a page that requires a session.');
+  return session;
+}

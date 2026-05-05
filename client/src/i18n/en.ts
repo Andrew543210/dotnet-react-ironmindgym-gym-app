@@ -9,8 +9,10 @@ export const en = {
   'common.username': 'Username',
 
   'unit.kg': '{value} kg',
+  'unit.kgShort': 'kg',
 
   'count.sets': { one: '{count} set', other: '{count} sets' },
+  'count.minutes': { one: '{count} minute', other: '{count} minutes' },
 
   'errors.sessionEnded': 'Your session has ended. Sign in again.',
   'errors.generic': 'Something went wrong. Please try again.',
@@ -20,6 +22,8 @@ export const en = {
   'errors.server': 'The server could not complete this. Please try again.',
   'errors.request': 'This request could not be completed.',
   'errors.requestFailed': 'Request failed ({status}).',
+
+  'nav.overview': 'Overview',
   'nav.signOut': 'Sign out',
   'nav.signOutFailed': 'Sign-out failed, so you are still signed in.',
   'nav.signedOut': 'You have logged out.',
@@ -76,5 +80,27 @@ export const en = {
   'setup.workoutsPerWeek': 'Workouts per week',
   'setup.splitType': 'Split type',
   'setup.saved': 'Initial setup data saved.',
+
+  'dashboard.eyebrow': 'Your daily check-in',
+  'dashboard.greeting': "Let's build, {name}.",
+  'dashboard.heroLabel': 'Start your next workout',
+  'dashboard.heroEyebrow': 'The work adds up.',
+  'dashboard.hero1': 'A little stronger.',
+  'dashboard.hero2': 'Every session.',
+  'dashboard.heroText': 'Your next personal best starts with showing up today.',
+  'dashboard.start': 'Start a workout',
+  'dashboard.thisWeek': 'This week',
+  'dashboard.weekPlan': { one: '/ {count} session', other: '/ {count} sessions' },
+  'dashboard.weeklyMeter': 'Weekly completion {percent}%',
+  'dashboard.strength': 'Strength coefficient',
+  'dashboard.timesBodyweight': '× bodyweight',
+  'dashboard.strengthNote': 'Bench + squat + deadlift',
+  'dashboard.bodyweight': 'Bodyweight',
+  'dashboard.sessions': 'Sessions in the bank',
+  'dashboard.sessionsNote': 'Every one counts.',
+  'dashboard.recent': 'Recent sessions',
+  'dashboard.history': 'View history',
+  'dashboard.emptyTitle': 'Your journal is ready.',
+  'dashboard.emptyText': 'Log your first workout and start building a picture of your progress.',
   'settings.saved': 'Profile updated.',
 } as const;

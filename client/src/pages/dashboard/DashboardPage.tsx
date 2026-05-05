@@ -6,6 +6,7 @@ import { useApi, usePageTitle } from '../../hooks';
 import { useI18n } from '../../i18n/i18n';
 import { useAthlete } from '../../session';
 import { Hero } from './Hero';
+import { Milestones } from './Milestones';
 import { RankCard } from './RankCard';
 import { RecentWorkouts } from './RecentWorkouts';
 import { Summary } from './Summary';
@@ -39,6 +40,9 @@ export function DashboardPage() {
           <RecentWorkouts workouts={data.recentWorkouts} />
         </div>
       </div>
+
+      <SectionHeading title={t('dashboard.milestones')} to="/goals" link={t('dashboard.manageGoals')} />
+      <Milestones goals={data.goals} />
 
     </>
   );

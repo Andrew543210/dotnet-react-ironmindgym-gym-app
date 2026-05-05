@@ -109,5 +109,9 @@ export const en = {
   'dashboard.history': 'View history',
   'dashboard.emptyTitle': 'Your journal is ready.',
   'dashboard.emptyText': 'Log your first workout and start building a picture of your progress.',
+  'dashboard.milestones': 'Next milestones',
+  'dashboard.manageGoals': 'Manage goals',
+  'dashboard.noGoals': 'Give your next session a direction.',
+  'dashboard.firstGoal': 'Set your first goal',
   'settings.saved': 'Profile updated.',
 } as const;

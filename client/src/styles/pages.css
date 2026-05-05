@@ -221,6 +221,21 @@ hr {
     font-weight: 700;
     letter-spacing: normal;
 }
+.goal-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+    padding: 20px 0;
+    border-bottom: 1px solid var(--line);
+}
+.goal-row:last-child {
+    border: 0;
+}
+.goal-row.completed strong {
+    text-decoration: line-through;
+    color: #7c8c94;
+}
 .session-row {
     display: flex;
     align-items: center;

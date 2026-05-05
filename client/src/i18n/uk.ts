@@ -111,5 +111,9 @@ export const uk: Translation = {
   'dashboard.history': 'Уся історія',
   'dashboard.emptyTitle': 'Ваш щоденник готовий.',
   'dashboard.emptyText': 'Запишіть перше тренування — і почне складатися картина вашого прогресу.',
+  'dashboard.milestones': 'Найближчі цілі',
+  'dashboard.manageGoals': 'Керувати цілями',
+  'dashboard.noGoals': 'Задайте наступному тренуванню напрям.',
+  'dashboard.firstGoal': 'Поставити першу ціль',
   'settings.saved': 'Профіль оновлено.',
 };

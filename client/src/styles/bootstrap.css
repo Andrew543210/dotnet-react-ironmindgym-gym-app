@@ -34,7 +34,8 @@
     font-size: 0.72rem;
 }
 .btn-primary,
-.btn-success {
+.btn-success,
+.btn-light {
     --bs-btn-color: #111518;
     --bs-btn-bg: #eceff1;
     --bs-btn-border-color: #eceff1;
@@ -49,7 +50,8 @@
     --bs-btn-disabled-border-color: #eceff1;
     --bs-btn-focus-shadow-rgb: 236, 239, 241;
 }
-.btn-outline-secondary {
+.btn-outline-secondary,
+.btn-outline-light {
     --bs-btn-color: #d1d8de;
     --bs-btn-border-color: #3b444c;
     --bs-btn-hover-color: #fff;

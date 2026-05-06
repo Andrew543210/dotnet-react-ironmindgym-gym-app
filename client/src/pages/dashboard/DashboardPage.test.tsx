@@ -1,16 +1,21 @@
-import { screen } from '@testing-library/react';
+import { act, cleanup, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { expect, it } from 'vitest';
-import { mockApi, renderRoutes } from '../../test/harness';
-import { overview } from '../../test/fixtures';
+import { currentLanguage, setLanguage } from '../../i18n/language';
+import { held, mockApi, renderRoutes, respond } from '../../test/harness';
+import { overview, researchNote } from '../../test/fixtures';
 import { DashboardPage } from './DashboardPage';
+import { FeedNotePage } from './FeedNotePage';
 
-const routes = [{ path: '/', element: <DashboardPage /> }];
+const routes = [{ path: '/', element: <DashboardPage /> }, { path: '/feed/:id', element: <FeedNotePage /> }];
 
-it('brings the week, rank, sessions and goals together', async () => {
+it('brings the week, rank, sessions, goals and research together and opens a note', async () => {
   mockApi({
     'GET /api/dashboard': overview,
+    'GET /api/feed/7': researchNote,
   });
   renderRoutes(routes, '/');
+  const user = userEvent.setup();
 
   expect(await screen.findByText("Let's build, athlete.")).toBeInTheDocument();
   expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent("Let's build, athlete.");
@@ -22,6 +27,12 @@ it('brings the week, rank, sessions and goals together', async () => {
   expect(screen.getByText('Noodle Nomad').closest('.rank-item')).not.toHaveAttribute('aria-current');
   expect(screen.getByRole('link', { name: /Legs day/ })).toHaveAttribute('href', '/workouts/4');
   expect(screen.getByText('Squat 120 kg')).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Read original source' })).toHaveAttribute('href', 'https://example.org/rest');
+
+  await user.click(screen.getByRole('link', { name: 'View note' }));
+
+  expect(await screen.findByText('Source publication year: 2021')).toBeInTheDocument();
+  expect(screen.getByText('Journal of Strength')).toBeInTheDocument();
 });
 
 it('greets a new athlete with empty sections', async () => {
@@ -35,4 +46,23 @@ it('greets a new athlete with empty sections', async () => {
   expect(await screen.findByText('Your journal is ready.')).toBeInTheDocument();
   expect(screen.getByText('Give your next session a direction.')).toBeInTheDocument();
   expect(screen.getByRole('img', { name: 'Weekly completion 0%' })).toBeInTheDocument();
+});
+
+it('heads the page while it loads or fails and keeps a note on screen while its translation loads', async () => {
+  const translated = held({ ...researchNote, title: 'Українська назва' });
+  mockApi({
+    'GET /api/dashboard': () => respond(500),
+    'GET /api/feed/7': () => (currentLanguage() === 'uk' ? translated.reply() : researchNote),
+  });
+  renderRoutes(routes, '/');
+  expect(await screen.findByRole('alert')).toBeInTheDocument();
+  expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Overview');
+  cleanup();
+
+  renderRoutes(routes, '/feed/7');
+  expect(await screen.findByText(researchNote.title)).toBeInTheDocument();
+  act(() => setLanguage('uk'));
+  expect(screen.getByText(researchNote.title)).toBeInTheDocument();
+  act(() => translated.release());
+  expect(await screen.findByText('Українська назва')).toBeInTheDocument();
 });

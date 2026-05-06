@@ -9,6 +9,7 @@ import { Hero } from './Hero';
 import { Milestones } from './Milestones';
 import { RankCard } from './RankCard';
 import { RecentWorkouts } from './RecentWorkouts';
+import { ResearchNotes } from './ResearchNotes';
 import { Summary } from './Summary';
 
 export function DashboardPage() {
@@ -44,6 +45,11 @@ export function DashboardPage() {
       <SectionHeading title={t('dashboard.milestones')} to="/goals" link={t('dashboard.manageGoals')} />
       <Milestones goals={data.goals} />
 
+      <div className="section-heading">
+        <h2 className="h4">{t('dashboard.research')}</h2>
+        <span className="small text-muted">{t('dashboard.researchNote')}</span>
+      </div>
+      <ResearchNotes notes={data.feedItems} />
     </>
   );
 }

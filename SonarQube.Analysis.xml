@@ -4,16 +4,39 @@
   <Property Name="sonar.qualitygate.wait">true</Property>
 
   <!-- Written by tools, not by hand. -->
-  <Property Name="sonar.exclusions">**/Migrations/**,**/TestResults/**,**/*lock.json</Property>
+  <Property Name="sonar.exclusions">**/Migrations/**,**/TestResults/**,**/*lock.json,**/wwwroot/**,client/coverage/**</Property>
 
   <Property Name="sonar.cs.cobertura.reportsPaths">TestResults/**/coverage.cobertura.xml</Property>
+  <Property Name="sonar.javascript.lcov.reportPaths">client/coverage/lcov.info</Property>
+  <!-- The same files the coverage reports leave out: entry point, settings and test helpers. -->
+  <Property Name="sonar.coverage.exclusions">client/*.config.*,client/src/main.tsx,client/src/test/**</Property>
+  <!-- The English and the Ukrainian texts are two tables with the same keys. -->
+  <Property Name="sonar.cpd.exclusions">client/src/i18n/en.ts,client/src/i18n/uk.ts</Property>
 
   <!-- Rules that do not fit this project. -->
-  <Property Name="sonar.issue.ignore.multicriteria">awaits,dates</Property>
+  <Property Name="sonar.issue.ignore.multicriteria">awaits,dates,props,position,failure,status,motion,language</Property>
   <!-- A test waits for one short query at a time, so a blocking call holds up nobody. -->
   <Property Name="sonar.issue.ignore.multicriteria.awaits.ruleKey">csharpsquid:S6966</Property>
   <Property Name="sonar.issue.ignore.multicriteria.awaits.resourceKey">IronMindGym.Tests/**</Property>
   <!-- An expected date is compared by its value, for which the kind does not matter. -->
   <Property Name="sonar.issue.ignore.multicriteria.dates.ruleKey">csharpsquid:S6562</Property>
   <Property Name="sonar.issue.ignore.multicriteria.dates.resourceKey">IronMindGym.Tests/**</Property>
+  <!-- React never changes the props of a component, so marking each of them readonly only adds noise. -->
+  <Property Name="sonar.issue.ignore.multicriteria.props.ruleKey">typescript:S6759</Property>
+  <Property Name="sonar.issue.ignore.multicriteria.props.resourceKey">client/src/**/*.tsx</Property>
+  <!-- The items of these lists have no id and their rows hold no state, so the position is a safe key. -->
+  <Property Name="sonar.issue.ignore.multicriteria.position.ruleKey">typescript:S6479</Property>
+  <Property Name="sonar.issue.ignore.multicriteria.position.resourceKey">client/src/**/*.tsx</Property>
+  <!-- A caught value is called a failure, because error is the name of the state that shows it. -->
+  <Property Name="sonar.issue.ignore.multicriteria.failure.ruleKey">typescript:S7718</Property>
+  <Property Name="sonar.issue.ignore.multicriteria.failure.resourceKey">client/src/**</Property>
+  <!-- The output element is for the result of a calculation, while a status also announces that something is saved or loading. -->
+  <Property Name="sonar.issue.ignore.multicriteria.status.ruleKey">typescript:S6819</Property>
+  <Property Name="sonar.issue.ignore.multicriteria.status.resourceKey">client/src/**/*.tsx</Property>
+  <!-- One rule in responsive.css stops every transition for those who prefer less motion. -->
+  <Property Name="sonar.issue.ignore.multicriteria.motion.ruleKey">css:S9440</Property>
+  <Property Name="sonar.issue.ignore.multicriteria.motion.resourceKey">client/src/styles/**</Property>
+  <!-- The language is checked when it is read back. -->
+  <Property Name="sonar.issue.ignore.multicriteria.language.ruleKey">tssecurity:S8475</Property>
+  <Property Name="sonar.issue.ignore.multicriteria.language.resourceKey">client/src/i18n/language.ts</Property>
 </SonarQubeAnalysisProperties>

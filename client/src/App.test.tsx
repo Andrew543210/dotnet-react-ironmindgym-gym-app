@@ -17,6 +17,25 @@ async function openOverview() {
 }
 
 describe('app', () => {
+  it('sends a visitor to sign in and back to the page they asked for', async () => {
+    mockApi({
+      'GET /api/session': null,
+      'POST /api/session/login': athlete,
+      'GET /api/goals': [],
+    });
+    open('/goals');
+    const user = userEvent.setup();
+
+    expect(await screen.findByRole('heading', { name: 'Welcome back' })).toBeInTheDocument();
+    await user.type(screen.getByLabelText('Email'), 'athlete@example.com');
+    await user.type(screen.getByLabelText('Password'), 'TrainingPassword123!');
+    await user.click(screen.getByRole('button', { name: 'Sign in' }));
+
+    expect(await screen.findByText('Welcome, athlete!')).toBeInTheDocument();
+    expect(await screen.findByText('Make your next step clear.')).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/goals');
+  });
+
   it('asks a new account to finish the setup and then opens the overview', async () => {
     let setupComplete = false;
     const calls = mockApi({
@@ -28,7 +47,7 @@ describe('app', () => {
       },
       'GET /api/dashboard': overview,
     });
-    open('/');
+    open('/goals');
     const user = userEvent.setup();
 
     expect(await screen.findByRole('heading', { name: 'Initial Setup' })).toBeInTheDocument();
@@ -40,6 +59,14 @@ describe('app', () => {
     expect(await screen.findByText('Initial setup data saved.')).toBeInTheDocument();
     expect(await screen.findByText("Let's build, athlete.")).toBeInTheDocument();
     expect(calls.find((c) => c.method === 'POST')?.body).toMatchObject({ weightKg: 80, heightCm: 180, splitTypeId: 2, workoutsPerWeek: 3 });
+  });
+
+  it('returns to the login page with a warning when the session expires', async () => {
+    mockApi({ 'GET /api/session': athlete, 'GET /api/goals': () => respond(401) });
+    open('/goals');
+
+    expect(await screen.findByText('Your session has ended. Sign in again.')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Welcome back' })).toBeInTheDocument();
   });
 
   it('treats a session that already ended as signed out', async () => {

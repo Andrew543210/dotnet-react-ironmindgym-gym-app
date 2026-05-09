@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { App } from './App';
@@ -67,6 +67,30 @@ describe('app', () => {
 
     expect(await screen.findByText('Your session has ended. Sign in again.')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Welcome back' })).toBeInTheDocument();
+  });
+
+  it('says so when the sign-out fails and keeps the athlete signed in', async () => {
+    let online = false;
+    mockApi({
+      'GET /api/session': athlete,
+      'GET /api/dashboard': overview,
+      'POST /api/session/logout': () => (online ? null : respond(503)),
+      'GET /api/goals': [],
+    });
+    const user = await openOverview();
+
+    await user.click(screen.getByRole('button', { name: 'Sign out' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Sign-out failed, so you are still signed in. The server could not complete this. Please try again.');
+    expect(screen.getByText("Let's build, athlete.")).toBeInTheDocument();
+    await user.click(within(screen.getByRole('navigation', { name: 'Main navigation' })).getByRole('link', { name: /Goals/ }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'One goal at a time' })).toBeInTheDocument();
+    expect(screen.queryByText(/Sign-out failed/)).not.toBeInTheDocument();
+    online = true;
+    await user.click(screen.getByRole('button', { name: 'Sign out' }));
+    expect(await screen.findByText('You have logged out.')).toBeInTheDocument();
+    expect(screen.queryByText(/Sign-out failed/)).not.toBeInTheDocument();
   });
 
   it('treats a session that already ended as signed out', async () => {

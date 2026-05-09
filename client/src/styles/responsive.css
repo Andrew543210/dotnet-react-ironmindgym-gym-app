@@ -4,6 +4,10 @@
     }
 }
 @media (max-width: 1200px) {
+    .sidebar {
+        width: 205px;
+        padding-inline: 12px;
+    }
     .page-shell {
         margin-left: 205px;
     }
@@ -16,6 +20,9 @@
     }
 }
 @media (max-width: 900px) {
+    .sidebar {
+        display: none;
+    }
     .page-shell {
         margin-left: 0;
     }

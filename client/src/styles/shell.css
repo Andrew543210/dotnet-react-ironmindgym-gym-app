@@ -137,6 +137,10 @@
     letter-spacing: 0.12em;
     text-transform: uppercase;
 }
+.mobile-nav,
+.more-menu {
+    display: none;
+}
 .skip-link {
     position: fixed;
     top: -80px;

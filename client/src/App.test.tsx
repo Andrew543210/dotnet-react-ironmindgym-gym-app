@@ -69,6 +69,22 @@ describe('app', () => {
     expect(screen.getByRole('heading', { name: 'Welcome back' })).toBeInTheDocument();
   });
 
+  it('signs out from the top bar and opens the extra sections on a phone', async () => {
+    mockApi({ 'GET /api/session': athlete, 'GET /api/dashboard': overview, 'POST /api/session/logout': null });
+    const user = await openOverview();
+
+    const more = screen.getByRole('button', { name: /More/ });
+    await user.click(more);
+    expect(more).toHaveAttribute('aria-expanded', 'true');
+    expect(within(document.getElementById('moreMenu')!).getByRole('link', { name: 'Goals' })).toBeVisible();
+    await user.keyboard('{Escape}');
+    expect(more).toHaveAttribute('aria-expanded', 'false');
+
+    await user.click(screen.getByRole('button', { name: 'Sign out' }));
+    expect(await screen.findByText('You have logged out.')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Welcome back' })).toBeInTheDocument();
+  });
+
   it('says so when the sign-out fails and keeps the athlete signed in', async () => {
     let online = false;
     mockApi({

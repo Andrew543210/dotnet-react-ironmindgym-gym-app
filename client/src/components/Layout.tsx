@@ -2,6 +2,7 @@ import { Outlet } from 'react-router';
 import { errorMessages } from '../api/client';
 import { useI18n } from '../i18n/i18n';
 import { useSession } from '../session';
+import { MobileNav } from './layout/MobileNav';
 import { Sidebar } from './layout/Sidebar';
 import { Topbar } from './layout/Topbar';
 import { useFlash } from './layout/useFlash';
@@ -31,6 +32,7 @@ export function Layout() {
         </main>
         <footer className="page-footer"><span>IronMind</span><span>{t('footer.motto')}</span></footer>
       </div>
+      {signedIn && <MobileNav />}
     </div>
   );
 }

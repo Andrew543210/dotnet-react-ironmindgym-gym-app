@@ -1,4 +1,13 @@
 import type { Overview, ResearchNote } from '../api/types/dashboard';
+import type { DraftSet, DraftSettings } from '../pages/workouts/draft';
+
+export const loggedSet: DraftSet = {
+  exerciseId: 7, setTypeId: 1, setTypeName: 'Working', weightKg: 60, reps: 5, durationSeconds: 0, intensity: 0, restSeconds: 120,
+};
+
+export const draftSettings: DraftSettings = {
+  splitTypeId: '2', splitDayId: '3', durationMinutes: '60', reviewRating: '4', reviewComment: '',
+};
 
 export const researchNote: ResearchNote = {
   id: 7, publishedAt: '2021-05-01', title: 'Rest periods', thesisText: 'Longer rest helps strength.', source: 'Journal of Strength',

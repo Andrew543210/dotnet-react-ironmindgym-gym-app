@@ -1,3 +1,4 @@
+import type { Ref } from 'react';
 import type { CatalogExercise } from '../api/types/exercises';
 import { useI18n } from '../i18n/i18n';
 import type { ExerciseChoice } from './exerciseChoice';
@@ -6,15 +7,17 @@ interface ExercisePickerProps {
   catalog: CatalogExercise[];
   choice: ExerciseChoice;
   onChoose: (next: ExerciseChoice) => void;
+  foldFiltersUnder?: string;
+  exerciseRef?: Ref<HTMLSelectElement>;
 }
 
-export function ExercisePicker({ catalog, choice, onChoose }: ExercisePickerProps) {
+export function ExercisePicker({ catalog, choice, onChoose, foldFiltersUnder, exerciseRef }: ExercisePickerProps) {
   const { t, language } = useI18n();
   const groups = [...new Map(catalog.map((e) => [e.muscleGroupId, e.muscleGroupName]))].sort((a, b) => a[1].localeCompare(b[1], language));
   const inGroup = catalog.filter((e) => e.muscleGroupId === Number(choice.groupId));
   const subGroups = [...new Map(inGroup.map((e) => [e.muscleSubGroupId, e.muscleSubGroupName]))];
   const exercises = inGroup.filter((e) => !choice.subGroupId || e.muscleSubGroupId === Number(choice.subGroupId));
-  const column = 'col-md-4';
+  const column = foldFiltersUnder ? 'col-md-6' : 'col-md-4';
 
   const filters = (
     <>
@@ -38,9 +41,9 @@ export function ExercisePicker({ catalog, choice, onChoose }: ExercisePickerProp
   );
 
   const exercise = (
-    <div className={column}>
+    <div className={foldFiltersUnder ? 'col-12' : column}>
       <label htmlFor="exerciseSelect" className="form-label">{t('common.exercise')}</label>
-      <select id="exerciseSelect" className="form-select" value={choice.exerciseId} disabled={exercises.length === 0}
+      <select id="exerciseSelect" ref={exerciseRef} className="form-select" value={choice.exerciseId} disabled={exercises.length === 0}
         onChange={(e) => onChoose({ ...choice, exerciseId: e.target.value })}>
         <option value="">{t('picker.chooseExercise')}</option>
         {exercises.map((e) => <option key={e.exerciseId} value={e.exerciseId}>{e.exerciseName}</option>)}
@@ -48,5 +51,16 @@ export function ExercisePicker({ catalog, choice, onChoose }: ExercisePickerProp
     </div>
   );
 
-  return <>{filters}{exercise}</>;
+  if (!foldFiltersUnder) return <>{filters}{exercise}</>;
+  return (
+    <>
+      <div className="col-12">
+        <details>
+          <summary>{foldFiltersUnder}</summary>
+          <div className="row g-3 mt-1">{filters}</div>
+        </details>
+      </div>
+      {exercise}
+    </>
+  );
 }

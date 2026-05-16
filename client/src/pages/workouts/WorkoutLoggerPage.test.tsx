@@ -7,6 +7,7 @@ import type { CatalogExercise } from '../../api/types/exercises';
 import type { LoggerOptions } from '../../api/types/workouts';
 import type { FlashState } from '../../flash';
 import { useI18n } from '../../i18n/i18n';
+import { setLanguage } from '../../i18n/language';
 import { SessionContext } from '../../session';
 import { benchPress, DRAFT_ID, draftSettings, loggedSet } from '../../test/fixtures';
 import { held, respond, sessionContext } from '../../test/harness';
@@ -162,6 +163,25 @@ describe('workout logger', () => {
     act(() => refused.release());
     await waitFor(() => expect(screen.getByRole('button', { name: 'Log completed set' })).toBeEnabled());
     expect(storedSets()).toHaveLength(1);
+  });
+
+  it('works in Ukrainian, finds an exercise by its English name and follows a change of language', async () => {
+    setLanguage('uk');
+    const user = userEvent.setup();
+    renderLogger();
+
+    await user.type(await screen.findByLabelText('Знайти вправу'), 'bench');
+    await user.click(screen.getByRole('button', { name: 'Жим лежачи на горизонтальній лаві · Груди' }));
+    await user.clear(screen.getByLabelText('Повторення'));
+    await user.click(screen.getByRole('button', { name: 'Записати виконаний підхід' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Вкажіть 1–500 повторень.');
+    expect(screen.getByText('Записано: 0 підходів')).toBeInTheDocument();
+
+    act(() => setLanguage('en'));
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Enter 1–500 reps.');
+    expect(await screen.findByRole('option', { name: 'Flat Bench Press' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Exercise')).toHaveValue('7');
   });
 
   it('edits a logged set, cancels an edit and removes a set after confirmation', async () => {

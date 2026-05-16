@@ -13,6 +13,26 @@
         bottom: 86px;
     }
 }
+.exercise-search-results {
+    display: grid;
+    gap: 4px;
+    margin-top: 8px;
+}
+.exercise-search-result {
+    text-align: left;
+    color: var(--white);
+    background: transparent;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 12px;
+    min-height: 44px;
+}
+.exercise-search-result:hover,
+.exercise-search-result:focus-visible {
+    background: #263039;
+    outline: 2px solid #9aacb9;
+    outline-offset: 1px;
+}
 .session-sets td:last-child .btn {
     min-height: 44px;
     min-width: 44px;

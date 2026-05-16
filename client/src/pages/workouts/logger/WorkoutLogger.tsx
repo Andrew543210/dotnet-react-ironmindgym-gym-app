@@ -2,6 +2,7 @@ import { useRef, useState, type SubmitEvent } from 'react';
 import { flushSync } from 'react-dom';
 import { useNavigate } from 'react-router';
 import { api } from '../../../api/client';
+import type { CatalogExercise } from '../../../api/types/exercises';
 import type { LoggerOptions } from '../../../api/types/workouts';
 import { choiceOf, chosenExercise, type ExerciseChoice } from '../../../components/exerciseChoice';
 import { ExercisePicker } from '../../../components/ExercisePicker';
@@ -12,6 +13,7 @@ import { useAction } from '../../../hooks';
 import { useI18n, type Text } from '../../../i18n/i18n';
 import { MAX_SETS, elapsedMinutes, finishError } from '../draft';
 import { SessionClock } from './Clocks';
+import { ExerciseSearch } from './ExerciseSearch';
 import { SessionSets } from './SessionSets';
 import { SessionSettings } from './SessionSettings';
 import { SetEditor } from './SetEditor';
@@ -37,6 +39,7 @@ export function WorkoutLogger({ options, userId }: WorkoutLoggerProps) {
 
   const editorRef = useRef<HTMLDivElement>(null);
   const errorRef = useRef<HTMLDivElement>(null);
+  const exerciseRef = useRef<HTMLSelectElement>(null);
   const weightRef = useRef<HTMLInputElement>(null);
   const durationRef = useRef<HTMLInputElement>(null);
 
@@ -47,6 +50,11 @@ export function WorkoutLogger({ options, userId }: WorkoutLoggerProps) {
   function choose(next: ExerciseChoice) {
     setChoice(next);
     setFields(startingFields(draft.sets, Number(next.exerciseId) || undefined, options.defaultSetTypeId));
+  }
+
+  function pickSearchResult(found: CatalogExercise) {
+    flushSync(() => choose(choiceOf(found)));
+    exerciseRef.current?.focus();
   }
 
   function endEdit() {
@@ -149,7 +157,8 @@ export function WorkoutLogger({ options, userId }: WorkoutLoggerProps) {
           <div className="card">
             <div className="card-header">{t('logger.addHeader')}</div>
             <div className="card-body row g-3 set-editor" ref={editorRef}>
-              <ExercisePicker catalog={catalog} choice={choice} onChoose={choose} />
+              <ExerciseSearch catalog={catalog} onPick={pickSearchResult} />
+              <ExercisePicker catalog={catalog} choice={choice} onChoose={choose} foldFiltersUnder={t('logger.browse')} exerciseRef={exerciseRef} />
               <SetEditor options={options} exercise={exercise} fields={fields} onFields={setFields} editingIndex={editingIndex} error={error}
                 onSave={saveSet} onCancel={endEdit} weightRef={weightRef} durationRef={durationRef} errorRef={errorRef} />
               <SessionSets sets={draft.sets} catalog={catalog} setTypeName={setTypeName} onEdit={editSet} onRemove={removeSet} />

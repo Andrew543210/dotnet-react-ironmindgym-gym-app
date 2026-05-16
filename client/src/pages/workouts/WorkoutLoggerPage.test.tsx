@@ -1,0 +1,206 @@
+import { act, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { createMemoryRouter, useLocation } from 'react-router';
+import { RouterProvider } from 'react-router/dom';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { CatalogExercise } from '../../api/types/exercises';
+import type { LoggerOptions } from '../../api/types/workouts';
+import type { FlashState } from '../../flash';
+import { useI18n } from '../../i18n/i18n';
+import { SessionContext } from '../../session';
+import { benchPress, DRAFT_ID, draftSettings, loggedSet } from '../../test/fixtures';
+import { held, respond, sessionContext } from '../../test/harness';
+import type { StoredDraft } from './draft';
+import { WorkoutLoggerPage } from './WorkoutLoggerPage';
+
+const rowingMachine: CatalogExercise = {
+  exerciseId: 9, exerciseName: 'Rowing Machine', englishName: 'Rowing Machine', description: '', exerciseType: 'Cardio',
+  muscleGroupId: 2, muscleGroupName: 'Cardio', muscleSubGroupId: 5, muscleSubGroupName: 'Machines',
+};
+
+const options: LoggerOptions = {
+  activeSplitTypeName: 'Upper-Lower',
+  activeSplitTypeId: 2,
+  splitTypes: [{ id: 2, name: 'Upper-Lower', days: [{ id: 3, name: 'Upper' }, { id: 4, name: 'Lower' }] }],
+  setTypes: [{ id: 1, name: 'Working' }, { id: 2, name: 'Warm-up' }],
+  defaultSetTypeId: 1,
+  exercises: [benchPress, rowingMachine],
+};
+
+const ukrainianOptions: LoggerOptions = {
+  ...options,
+  exercises: [{ ...benchPress, exerciseName: 'Жим лежачи на горизонтальній лаві', muscleGroupName: 'Груди', muscleSubGroupName: 'Середина грудей' }],
+};
+
+const posted: unknown[] = [];
+let workoutPost: Promise<Response> | undefined;
+let loggerOptions: LoggerOptions = options;
+
+function storeDraft(overrides: object = {}) {
+  const draft = {
+    draftId: DRAFT_ID, sets: [loggedSet], timerEnd: 0, startedAt: Date.now() - 600_000, savedAt: Date.now() - 60_000, autoDuration: true,
+    settings: draftSettings, ...overrides,
+  };
+  localStorage.setItem('ironmind-workout-5', JSON.stringify(draft));
+  return draft;
+}
+
+function storedDraft() {
+  return JSON.parse(localStorage.getItem('ironmind-workout-5') ?? '{}') as Partial<StoredDraft>;
+}
+
+function storedSets() {
+  return storedDraft().sets;
+}
+
+function SavedPage() {
+  const location = useLocation();
+  const { show } = useI18n();
+  const message = (location.state as FlashState | null)?.message;
+  return <p>{location.pathname} {message && show(message)}</p>;
+}
+
+function renderLogger() {
+  const router = createMemoryRouter([
+    { path: '/workouts/new', element: <WorkoutLoggerPage /> },
+    { path: '/workouts/:id', element: <SavedPage /> },
+  ], { initialEntries: ['/workouts/new'] });
+  render(<SessionContext.Provider value={sessionContext()}><RouterProvider router={router} /></SessionContext.Provider>);
+}
+
+beforeEach(() => {
+  posted.length = 0;
+  workoutPost = undefined;
+  loggerOptions = options;
+  vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+    if (url === '/api/workouts/logger') {
+      const ukrainian = (init?.headers as Record<string, string> | undefined)?.['Accept-Language'] === 'uk';
+      return respond(200, ukrainian ? ukrainianOptions : loggerOptions);
+    }
+    if (url === '/api/session/csrf') return respond(200, { token: 'token' });
+    if (url === '/api/workouts' && init?.method === 'POST') {
+      posted.push(JSON.parse(init.body as string));
+      return workoutPost ?? respond(200, { id: 42 });
+    }
+    return respond(404);
+  }));
+});
+
+describe('workout logger', () => {
+  it('changes the split, its day and the duration in the session settings', async () => {
+    loggerOptions = {
+      ...options, activeSplitTypeName: null, activeSplitTypeId: null,
+      splitTypes: [...options.splitTypes, { id: 5, name: 'Full-body', days: [] }],
+    };
+    // Nine and a half minutes in: the elapsed time reads 10 for the half minute the test may take.
+    storeDraft({ startedAt: Date.now() - 570_000 });
+    const user = userEvent.setup();
+    renderLogger();
+
+    await user.click(await screen.findByText('Session settings'));
+    expect(screen.getByLabelText('Duration (min)')).toHaveValue(10);
+    await user.selectOptions(screen.getByLabelText('Split day'), 'Lower');
+    expect(storedDraft().settings).toMatchObject({ splitTypeId: '2', splitDayId: '4' });
+    await user.selectOptions(screen.getByLabelText('Split type'), 'Full-body');
+    expect(screen.getByLabelText('Split day')).toHaveDisplayValue('Training Day');
+    expect(storedDraft().settings).toMatchObject({ splitTypeId: '5', splitDayId: '' });
+
+    await user.click(screen.getByLabelText('Use elapsed time'));
+    expect(storedDraft()).toMatchObject({ autoDuration: false, settings: { durationMinutes: '10' } });
+    await user.clear(screen.getByLabelText('Duration (min)'));
+    await user.type(screen.getByLabelText('Duration (min)'), '45');
+    expect(storedDraft().settings?.durationMinutes).toBe('45');
+    await user.click(screen.getByLabelText('Use elapsed time'));
+    expect(storedDraft().autoDuration).toBe(true);
+    expect(screen.getByLabelText('Duration (min)')).toHaveValue(10);
+  });
+
+  it('explains an invalid set instead of logging it', async () => {
+    const user = userEvent.setup();
+    renderLogger();
+
+    await user.selectOptions(await screen.findByLabelText('Muscle group'), 'Chest');
+    await user.selectOptions(screen.getByLabelText('Exercise'), 'Flat Bench Press');
+    await user.clear(screen.getByLabelText('Reps'));
+    await user.click(screen.getByRole('button', { name: 'Log completed set' }));
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Enter 1–500 reps.');
+    expect(screen.getByText('0 sets logged')).toBeInTheDocument();
+  });
+
+  it('finishes a workout kept in this browser and clears the draft', async () => {
+    storeDraft({ autoDuration: false, settings: { splitDayId: '4', durationMinutes: '45', reviewRating: '5', reviewComment: 'Heavy day' } });
+    const user = userEvent.setup();
+    renderLogger();
+
+    expect(await screen.findByText('Unsaved workout restored · 1 set')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Finish workout' }));
+
+    expect(await screen.findByText('/workouts/42 Workout saved. Keep showing up.')).toBeInTheDocument();
+    expect(posted).toEqual([expect.objectContaining({
+      draftId: DRAFT_ID,
+      splitDayId: 4,
+      durationMinutes: 45,
+      reviewRating: 5,
+      reviewComment: 'Heavy day',
+    })]);
+    await waitFor(() => expect(localStorage.getItem('ironmind-workout-5')).toBeNull());
+  });
+
+  it('locks the logger while the workout is being saved and opens it again when that fails', async () => {
+    storeDraft();
+    const refused = held(respond(500));
+    workoutPost = refused.reply();
+    const user = userEvent.setup();
+    renderLogger();
+
+    await user.click(await screen.findByRole('button', { name: 'Finish workout' }));
+
+    expect(await screen.findByRole('button', { name: 'Saving workout…' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Log completed set' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Discard workout' })).toBeDisabled();
+    act(() => refused.release());
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Log completed set' })).toBeEnabled());
+    expect(storedSets()).toHaveLength(1);
+  });
+
+  it('edits a logged set, cancels an edit and removes a set after confirmation', async () => {
+    storeDraft({ sets: [loggedSet, { ...loggedSet, weightKg: 65 }] });
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const user = userEvent.setup();
+    renderLogger();
+
+    await user.click(await screen.findByRole('button', { name: 'Edit set 2' }));
+    expect(screen.getByLabelText('External load (kg)')).toHaveValue(65);
+    expect(screen.getByLabelText('External load (kg)')).toHaveFocus();
+    await user.clear(screen.getByLabelText('External load (kg)'));
+    await user.type(screen.getByLabelText('External load (kg)'), '70');
+    await user.click(screen.getByRole('button', { name: 'Save changes to set 2' }));
+
+    expect(screen.getByText('Set updated · draft saved')).toBeInTheDocument();
+    expect(storedSets()?.map((s) => s.weightKg)).toEqual([60, 70]);
+    expect(screen.getByText('2 sets logged')).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Actions' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Edit set 1' }));
+    await user.click(screen.getByRole('button', { name: 'Cancel edit' }));
+    expect(screen.getByRole('button', { name: 'Log completed set' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Remove set 1' }));
+    expect(window.confirm).toHaveBeenCalledWith('Remove set 1 (Flat Bench Press)?');
+    expect(screen.getByText('Set removed · draft saved')).toBeInTheDocument();
+    expect(storedSets()?.map((s) => s.weightKg)).toEqual([70]);
+  });
+
+  it('keeps a set when the athlete cancels its removal', async () => {
+    storeDraft();
+    vi.spyOn(window, 'confirm').mockReturnValue(false);
+    const user = userEvent.setup();
+    renderLogger();
+
+    await user.click(await screen.findByRole('button', { name: 'Remove set 1' }));
+
+    expect(screen.getByText('1 set logged')).toBeInTheDocument();
+    expect(storedSets()).toHaveLength(1);
+  });
+});

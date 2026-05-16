@@ -1,12 +1,23 @@
 import { describe, expect, it } from 'vitest';
-import { draftSettings, loggedSet } from '../../test/fixtures';
+import type { CatalogExercise } from '../../api/types/exercises';
+import type { MessageKey } from '../../i18n/i18n';
+import { benchPress, draftSettings, loggedSet } from '../../test/fixtures';
+import { translate as t } from '../../test/harness';
 import {
-  EMPTY_DRAFT_LIFETIME_MS, applyStored, freshDraft, isDraftId, newDraftId,
+  EMPTY_DRAFT_LIFETIME_MS, applyStored, elapsedMinutes, finishError, freshDraft, isDraftId, newDraftId,
   restoreDraft, validSets, type DraftSet
 } from './draft';
 import { draftStore } from './draftStore';
+import { readSet, setCells, startingFields } from './logger/setFields';
+
+const english = (key: MessageKey | null | undefined) => (key ? t(key) : '');
+
+const rowing: CatalogExercise = { ...benchPress, exerciseId: 8, exerciseName: 'Rowing Machine', exerciseType: 'Cardio' };
+const plank: CatalogExercise = { ...benchPress, exerciseId: 9, exerciseName: 'Weighted Plank', exerciseType: 'Timed' };
 
 const set = (overrides: Partial<DraftSet> = {}): DraftSet => ({ ...loggedSet, ...overrides });
+
+const fields = { setTypeId: '1', weightKg: '60', reps: '5', durationSeconds: '60', intensity: '5', restSeconds: '90' };
 
 describe('draft store', () => {
   it('keeps one draft per athlete in local storage', () => {
@@ -73,5 +84,61 @@ describe('restoring a draft', () => {
 
   it('creates version 4 ids', () => {
     expect(newDraftId()).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+  });
+});
+
+describe('reading a set', () => {
+  it('builds a strength set and starts the next set from the last one of the same exercise', () => {
+    const result = readSet(benchPress, { ...fields, weightKg: '62.5' }, 'Working');
+
+    expect(result.set).toEqual(set({ weightKg: 62.5, restSeconds: 90 }));
+    expect(startingFields([set({ weightKg: 70 }), set({ exerciseId: 8 })], 7, 1).weightKg).toBe('70');
+    expect(startingFields([], 7, 3)).toEqual({ setTypeId: '3', weightKg: '0', reps: '8', durationSeconds: '60', intensity: '5', restSeconds: '120' });
+  });
+
+  it('keeps only the values that belong to cardio and timed work', () => {
+    expect(readSet(rowing, fields, 'Working').set).toMatchObject({ weightKg: 0, reps: 0, durationSeconds: 60, intensity: 5 });
+    expect(readSet(plank, fields, 'Working').set).toMatchObject({ weightKg: 60, reps: 0, durationSeconds: 60, intensity: 0 });
+  });
+
+  it.each([
+    [benchPress, { weightKg: '' }, 'Enter an external load of 0–500 kg (0 = no added load).'],
+    [benchPress, { weightKg: '501' }, 'Enter an external load of 0–500 kg (0 = no added load).'],
+    [benchPress, { reps: '0' }, 'Enter 1–500 reps.'],
+    [benchPress, { reps: '2.5' }, 'Enter 1–500 reps.'],
+    [plank, { durationSeconds: '0' }, 'Enter a duration of 1–86400 seconds.'],
+    [rowing, { intensity: '11' }, 'Enter perceived effort from 1 (very easy) to 10 (maximal).'],
+    [benchPress, { restSeconds: '3601' }, 'Rest must be 0–3600 seconds.'],
+    [benchPress, { restSeconds: '' }, 'Rest must be 0–3600 seconds.'],
+  ])('rejects %#', (exercise, change, message) => {
+    expect(english(readSet(exercise, { ...fields, ...change }, 'Working').error)).toBe(message);
+  });
+
+  it('asks for an exercise first', () => {
+    expect(english(readSet(undefined, fields, 'Working').error)).toBe('Choose an exercise and set type first.');
+  });
+});
+
+describe('showing and finishing', () => {
+  it('describes sets by exercise type', () => {
+    expect(setCells(set(), benchPress, t)).toEqual(['Flat Bench Press', 'Working', '60 kg', '5 reps', '120 sec']);
+    expect(setCells(set({ reps: 1 }), benchPress, t)[3]).toBe('1 rep');
+    expect(setCells(set({ durationSeconds: 300, intensity: 7 }), rowing, t).slice(2, 4)).toEqual(['300 sec', '7/10 effort']);
+    expect(setCells(set({ durationSeconds: 45, weightKg: 10 }), plank, t).slice(2, 4)).toEqual(['45 sec', '10 kg']);
+    expect(setCells(set(), undefined, t)[0]).toBe('Exercise');
+    expect(setCells(set(), benchPress, t, 'Робочий')[1]).toBe('Робочий');
+  });
+
+  it('rounds the elapsed time up to whole minutes', () => {
+    expect(elapsedMinutes(0, 0)).toBe(1);
+    expect(elapsedMinutes(0, 61_000)).toBe(2);
+  });
+
+  it('explains what blocks finishing', () => {
+    const draft = { ...freshDraft(draftSettings), sets: [set()] };
+    expect(english(finishError(draft, 45, true))).toBe('Save or cancel your set edits before finishing.');
+    expect(english(finishError({ ...draft, sets: [] }, 45, false))).toBe('Add a set before finishing your workout.');
+    expect(english(finishError(draft, 0, false))).toBe('Enter a workout duration of 1–600 minutes in Session settings.');
+    expect(finishError(draft, 45, false)).toBeNull();
   });
 });

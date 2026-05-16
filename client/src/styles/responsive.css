@@ -192,6 +192,12 @@
     .goal-row .d-flex {
         flex-direction: column;
     }
+    .table {
+        font-size: 0.75rem;
+    }
+    .table td {
+        padding: 12px 8px;
+    }
     .stat-card .card-body {
         padding: 18px;
     }

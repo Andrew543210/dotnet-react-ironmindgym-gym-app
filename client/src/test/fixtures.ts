@@ -1,5 +1,8 @@
 import type { Overview, ResearchNote } from '../api/types/dashboard';
+import type { CatalogExercise } from '../api/types/exercises';
 import type { DraftSet, DraftSettings } from '../pages/workouts/draft';
+
+export const DRAFT_ID = '0f8fad5b-d9cb-469f-a165-70867728950e';
 
 export const loggedSet: DraftSet = {
   exerciseId: 7, setTypeId: 1, setTypeName: 'Working', weightKg: 60, reps: 5, durationSeconds: 0, intensity: 0, restSeconds: 120,
@@ -7,6 +10,11 @@ export const loggedSet: DraftSet = {
 
 export const draftSettings: DraftSettings = {
   splitTypeId: '2', splitDayId: '3', durationMinutes: '60', reviewRating: '4', reviewComment: '',
+};
+
+export const benchPress: CatalogExercise = {
+  exerciseId: 7, exerciseName: 'Flat Bench Press', englishName: 'Flat Bench Press', description: '', exerciseType: 'StrengthTraining',
+  muscleGroupId: 1, muscleGroupName: 'Chest', muscleSubGroupId: 3, muscleSubGroupName: 'Middle Chest',
 };
 
 export const researchNote: ResearchNote = {

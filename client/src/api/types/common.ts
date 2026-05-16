@@ -3,6 +3,8 @@ export interface NamedOption {
   name: string;
 }
 
+export type ExerciseType = 'StrengthTraining' | 'Cardio' | 'Timed';
+
 export interface Intake {
   caloriesKcal: number;
   proteinG: number;

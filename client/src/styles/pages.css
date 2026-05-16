@@ -1,3 +1,7 @@
+.metric {
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.03em;
+}
 hr {
     border-color: #38424a;
     opacity: 0.55;

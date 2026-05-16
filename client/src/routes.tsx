@@ -31,6 +31,7 @@ export const routes: RouteObject[] = [
               { path: '/setup', lazy: page(() => import('./pages/SetupPage'), 'SetupPage') },
               { path: '/feed/:id', lazy: page(() => import('./pages/dashboard/FeedNotePage'), 'FeedNotePage') },
               { path: '/goals', lazy: page(() => import('./pages/GoalsPage'), 'GoalsPage') },
+              { path: '/workouts/new', lazy: page(() => import('./pages/workouts/WorkoutLoggerPage'), 'WorkoutLoggerPage') },
             ],
           },
           { path: '*', element: <NotFoundPage /> },

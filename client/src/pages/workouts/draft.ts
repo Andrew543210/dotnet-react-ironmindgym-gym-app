@@ -1,3 +1,5 @@
+import type { PlainKey } from '../../i18n/i18n';
+
 export interface DraftSet {
   exerciseId: number;
   setTypeId: number;
@@ -31,6 +33,7 @@ export interface StoredDraft {
 export type StoredValue = Partial<Omit<StoredDraft, 'settings'>> & { settings?: Partial<Record<keyof DraftSettings, unknown>> };
 
 export const EMPTY_DRAFT_LIFETIME_MS = 2 * 60 * 60 * 1000;
+export const MAX_SETS = 200;
 
 export function validSets(value: unknown): DraftSet[] {
   return Array.isArray(value)
@@ -79,4 +82,19 @@ export function restoreDraft(stored: StoredValue | null, defaults: DraftSettings
   if (!stored) return base;
   const recentEmpty = now - Number(stored.startedAt) < EMPTY_DRAFT_LIFETIME_MS;
   return validSets(stored.sets).length > 0 || recentEmpty ? applyStored(stored, base, now) : base;
+}
+
+export function clockText(seconds: number): string {
+  return `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
+}
+
+export function elapsedMinutes(startedAt: number, now: number): number {
+  return Math.max(1, Math.ceil(Math.max(0, Math.floor((now - startedAt) / 1000)) / 60));
+}
+
+export function finishError(draft: StoredDraft, durationMinutes: number, editing: boolean): PlainKey | null {
+  if (editing) return 'draft.editing';
+  if (draft.sets.length === 0) return 'draft.noSets';
+  if (!Number.isInteger(durationMinutes) || durationMinutes < 1 || durationMinutes > 600) return 'draft.durationMinutes';
+  return null;
 }

@@ -1,10 +1,27 @@
 import type { Ref } from 'react';
 import type { CatalogExercise } from '../../../api/types/exercises';
-import type { LoggerOptions } from '../../../api/types/workouts';
+import type { LoggerOptions, PreviousSet } from '../../../api/types/workouts';
 import { NumberField, SelectField } from '../../../components/Field';
 import { Glyph } from '../../../components/ui';
-import { useI18n, type Text } from '../../../i18n/i18n';
-import { type SetFields } from './setFields';
+import { useApi } from '../../../hooks';
+import { useI18n, type Text, type Translate } from '../../../i18n/i18n';
+import { fieldsFrom, type SetFields } from './setFields';
+
+// Undefined while it loads, null when the exercise has no saved set.
+function usePreviousSet(exerciseId: number | undefined): { value?: PreviousSet | null; failed?: boolean } | undefined {
+  const { data, error, loading } = useApi<PreviousSet | undefined>(
+    exerciseId === undefined ? null : `/api/workouts/previous-set?exerciseId=${exerciseId}`);
+  if (exerciseId === undefined || loading) return undefined;
+  return error ? { failed: true } : { value: data ?? null };
+}
+
+function resultText(set: PreviousSet, type: CatalogExercise['exerciseType'], t: Translate): string {
+  switch (type) {
+    case 'StrengthTraining': return t('logger.previousStrength', { weight: set.weightKg, reps: t('count.reps', { count: set.reps }) });
+    case 'Cardio': return t('logger.previousCardio', { seconds: set.durationSeconds, effort: set.intensity });
+    case 'Timed': return t('logger.previousTimed', { seconds: set.durationSeconds, weight: set.weightKg });
+  }
+}
 
 interface SetEditorProps {
   options: LoggerOptions;
@@ -22,12 +39,31 @@ interface SetEditorProps {
 
 export function SetEditor({ options, exercise, fields, onFields, editingIndex, error, onSave, onCancel, weightRef, durationRef, errorRef }: SetEditorProps) {
   const { t, show } = useI18n();
+  const previous = usePreviousSet(exercise?.exerciseId);
   const type = exercise?.exerciseType ?? 'StrengthTraining';
+  const last = previous?.value;
+
+  function previousText(): string {
+    if (!exercise) return t('logger.previousChoose');
+    if (!previous) return t('logger.previousLoading');
+    if (previous.failed) return t('logger.previousFailed');
+    if (!last) return t('logger.previousNone');
+    return t('logger.previous', { date: last.localDate, value: resultText(last, type, t) });
+  }
 
   const setField = (name: keyof SetFields, value: string) => onFields({ ...fields, [name]: value });
 
   return (
     <>
+      <div className="col-12">
+        <div className="previous-set">
+          <span className="small text-muted" role="status">{previousText()}</span>
+          {last && (
+            <button type="button" className="btn btn-outline-secondary btn-sm"
+              onClick={() => onFields(fieldsFrom(last, options.defaultSetTypeId))}>{t('logger.useValues')}</button>
+          )}
+        </div>
+      </div>
       <SelectField id="setTypeSelect" label={t('logger.setType')} column="col-md-3"
         value={fields.setTypeId} onChange={(e) => setField('setTypeId', e.target.value)}>
         {options.setTypes.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}

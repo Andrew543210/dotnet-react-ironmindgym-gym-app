@@ -78,6 +78,10 @@ beforeEach(() => {
       const ukrainian = (init?.headers as Record<string, string> | undefined)?.['Accept-Language'] === 'uk';
       return respond(200, ukrainian ? ukrainianOptions : loggerOptions);
     }
+    if (url === '/api/workouts/previous-set?exerciseId=9') {
+      return respond(200, { weightKg: 0, reps: 0, durationSeconds: 900, intensity: 7, restSeconds: 60, setTypeId: 2, localDate: '2026-11-20' });
+    }
+    if (url.startsWith('/api/workouts/previous-set')) return respond(204);
     if (url === '/api/session/csrf') return respond(200, { token: 'token' });
     if (url === '/api/workouts' && init?.method === 'POST') {
       posted.push(JSON.parse(init.body as string));
@@ -114,6 +118,26 @@ describe('workout logger', () => {
     await user.click(screen.getByLabelText('Use elapsed time'));
     expect(storedDraft().autoDuration).toBe(true);
     expect(screen.getByLabelText('Duration (min)')).toHaveValue(10);
+  });
+
+  it('starts a cardio set from the last one and logs its duration and effort', async () => {
+    const user = userEvent.setup();
+    renderLogger();
+    await user.type(await screen.findByLabelText('Find an exercise'), 'rowing{Enter}');
+
+    expect(await screen.findByText('Last recorded set (2026-11-20): 900 sec · effort 7/10. Reference only — adjust for today.')).toBeInTheDocument();
+    expect(screen.queryByLabelText('External load (kg)')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Use these values' }));
+    expect(screen.getByLabelText('Duration (sec)')).toHaveValue(900);
+    expect(screen.getByLabelText('Set type')).toHaveValue('2');
+
+    await user.selectOptions(screen.getByLabelText('Set type'), 'Working');
+    await user.clear(screen.getByLabelText('Perceived effort (1–10)'));
+    await user.type(screen.getByLabelText('Perceived effort (1–10)'), '8');
+    await user.click(screen.getByRole('button', { name: /Log completed set/ }));
+
+    expect(await screen.findByRole('cell', { name: 'Rowing Machine' })).toBeInTheDocument();
+    expect(storedSets()).toEqual([expect.objectContaining({ exerciseId: 9, setTypeId: 1, durationSeconds: 900, intensity: 8, restSeconds: 60 })]);
   });
 
   it('explains an invalid set instead of logging it', async () => {

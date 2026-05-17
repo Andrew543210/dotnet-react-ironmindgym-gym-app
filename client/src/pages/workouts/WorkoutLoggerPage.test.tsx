@@ -140,6 +140,26 @@ describe('workout logger', () => {
     expect(storedSets()).toEqual([expect.objectContaining({ exerciseId: 9, setTypeId: 1, durationSeconds: 900, intensity: 8, restSeconds: 60 })]);
   });
 
+  it('logs a set, keeps it on the device and starts the rest timer', async () => {
+    const user = userEvent.setup();
+    renderLogger();
+
+    await user.type(await screen.findByLabelText('Find an exercise'), 'bench');
+    await user.click(screen.getByRole('button', { name: 'Flat Bench Press · Chest' }));
+    expect(await screen.findByText('No previous set for this exercise. Start with your own values.')).toBeInTheDocument();
+    await user.clear(screen.getByLabelText('External load (kg)'));
+    await user.type(screen.getByLabelText('External load (kg)'), '80');
+    await user.click(screen.getByRole('button', { name: 'Log completed set' }));
+
+    expect(screen.getByText('Set logged · draft saved')).toBeInTheDocument();
+    expect(screen.getByText('1 set logged')).toBeInTheDocument();
+    expect(screen.getByText(/Rest timer:/).textContent).toMatch(/0[12]:\d\d/);
+    expect(screen.getByRole('cell', { name: '120 sec' })).toHaveAttribute('data-label', 'Rest');
+    const stored = storedDraft();
+    expect(stored.sets).toEqual([{ exerciseId: 7, setTypeId: 1, setTypeName: 'Working', weightKg: 80, reps: 8, durationSeconds: 0, intensity: 0, restSeconds: 120 }]);
+    expect(stored.settings).toMatchObject({ splitTypeId: '2', splitDayId: '3' });
+  });
+
   it('explains an invalid set instead of logging it', async () => {
     const user = userEvent.setup();
     renderLogger();
@@ -246,5 +266,36 @@ describe('workout logger', () => {
 
     expect(screen.getByText('1 set logged')).toBeInTheDocument();
     expect(storedSets()).toHaveLength(1);
+  });
+
+  it('counts the rest down in the tab title, lets the athlete skip it and starts it again', async () => {
+    storeDraft({ timerEnd: Date.now() + 90_000 });
+    const user = userEvent.setup();
+    renderLogger();
+
+    await screen.findByText('Unsaved workout restored · 1 set');
+    await waitFor(() => expect(document.title).toMatch(/^Rest 01:(29|30) · IronMind$/));
+    await user.click(screen.getByRole('button', { name: 'Skip rest' }));
+
+    expect(await screen.findByText('Rest complete. Start your next set when ready.')).toBeInTheDocument();
+    await waitFor(() => expect(document.title).toBe('Workout Logger · IronMind'));
+    await user.click(screen.getByRole('button', { name: 'Start timer' }));
+    await waitFor(() => expect(document.title).toMatch(/^Rest 0[12]:\d\d · IronMind$/));
+    expect(screen.queryByText('Rest complete. Start your next set when ready.')).not.toBeInTheDocument();
+  });
+
+  it('vibrates once when the rest is over', async () => {
+    const vibrate = vi.fn();
+    Object.defineProperty(navigator, 'vibrate', { value: vibrate, configurable: true });
+    storeDraft();
+    const user = userEvent.setup();
+    renderLogger();
+
+    await user.clear(await screen.findByLabelText('Rest (sec)'));
+    await user.type(screen.getByLabelText('Rest (sec)'), '1');
+    await user.click(screen.getByRole('button', { name: 'Start timer' }));
+    expect(await screen.findByText('Rest complete. Start your next set when ready.', {}, { timeout: 10_000 })).toBeInTheDocument();
+    await waitFor(() => expect(vibrate).toHaveBeenCalledTimes(1));
+    Reflect.deleteProperty(navigator, 'vibrate');
   });
 });

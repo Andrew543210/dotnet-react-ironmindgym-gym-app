@@ -1,3 +1,16 @@
+.rest-timer-value {
+    font-size: 2.4rem;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+}
+.rest-timer.rest-done {
+    border-color: var(--green);
+    box-shadow: 0 0 0 2px #b4d6bb55;
+}
+.rest-ready {
+    color: var(--green);
+    font-weight: 600;
+}
 .workout-toolbar {
     position: sticky;
     bottom: 0;
@@ -62,6 +75,23 @@
 @media (max-width: 600px) {
     .workout-logger .card-body > .col-md-3 {
         width: 50%;
+    }
+    .rest-timer {
+        padding: 12px;
+    }
+    .rest-timer > span {
+        font-size: 0.72rem;
+    }
+    .rest-timer-value {
+        font-size: 1.9rem;
+    }
+    .rest-timer > div {
+        display: flex;
+        gap: 6px;
+    }
+    .rest-timer .btn {
+        padding: 7px 10px;
+        font-size: 0.65rem;
     }
     .session-sets thead {
         display: none;

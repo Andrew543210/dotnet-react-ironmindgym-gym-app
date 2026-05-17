@@ -12,7 +12,7 @@ import { flash } from '../../../flash';
 import { useAction } from '../../../hooks';
 import { useI18n, type Text } from '../../../i18n/i18n';
 import { MAX_SETS, elapsedMinutes, finishError } from '../draft';
-import { SessionClock } from './Clocks';
+import { RestTimer, SessionClock } from './Clocks';
 import { ExerciseSearch } from './ExerciseSearch';
 import { SessionSets } from './SessionSets';
 import { SessionSettings } from './SessionSettings';
@@ -103,11 +103,21 @@ export function WorkoutLogger({ options, userId }: WorkoutLoggerProps) {
       update({ ...draft, sets: draft.sets.map((s, i) => (i === editingIndex ? set : s)) }, { key: 'logger.setUpdated' });
       return;
     }
-    update({ ...draft, sets: [...draft.sets, set] }, { key: 'logger.setLogged' });
+    update({ ...draft, sets: [...draft.sets, set], timerEnd: Date.now() + set.restSeconds * 1000 }, { key: 'logger.setLogged' });
   }
 
   function setReview(name: 'reviewRating' | 'reviewComment', value: string) {
     update({ ...draft, settings: { ...draft.settings, [name]: value } });
+  }
+
+  function startTimer() {
+    const seconds = Number(fields.restSeconds);
+    if (!Number.isInteger(seconds) || seconds < 0 || seconds > 3600) return;
+    update({ ...draft, timerEnd: Date.now() + seconds * 1000 });
+  }
+
+  function skipRest() {
+    update({ ...draft, timerEnd: Date.now() });
   }
 
   function discardWorkout() {
@@ -161,6 +171,7 @@ export function WorkoutLogger({ options, userId }: WorkoutLoggerProps) {
               <ExercisePicker catalog={catalog} choice={choice} onChoose={choose} foldFiltersUnder={t('logger.browse')} exerciseRef={exerciseRef} />
               <SetEditor options={options} exercise={exercise} fields={fields} onFields={setFields} editingIndex={editingIndex} error={error}
                 onSave={saveSet} onCancel={endEdit} weightRef={weightRef} durationRef={durationRef} errorRef={errorRef} />
+              <RestTimer key={draft.timerEnd} timerEnd={draft.timerEnd} onStart={startTimer} onSkip={skipRest} />
               <SessionSets sets={draft.sets} catalog={catalog} setTypeName={setTypeName} onEdit={editSet} onRemove={removeSet} />
             </div>
           </div>

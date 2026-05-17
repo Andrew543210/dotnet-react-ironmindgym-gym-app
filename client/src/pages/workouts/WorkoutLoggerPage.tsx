@@ -1,6 +1,6 @@
 import type { LoggerOptions } from '../../api/types/workouts';
 import { PageState } from '../../components/ui';
-import { useApi, usePageTitle } from '../../hooks';
+import { useApi } from '../../hooks';
 import { useI18n } from '../../i18n/i18n';
 import { useAthlete } from '../../session';
 import { WorkoutLogger } from './logger/WorkoutLogger';
@@ -8,7 +8,6 @@ import { WorkoutLogger } from './logger/WorkoutLogger';
 export function WorkoutLoggerPage() {
   const athlete = useAthlete();
   const { t } = useI18n();
-  usePageTitle(t('workouts.title'));
   const { data, error, loading } = useApi<LoggerOptions>('/api/workouts/logger');
   return (
     <>

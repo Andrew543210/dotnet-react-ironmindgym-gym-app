@@ -59,6 +59,7 @@
     --bs-btn-focus-shadow-rgb: 236, 239, 241;
 }
 .btn-outline-secondary,
+.btn-outline-warning,
 .btn-outline-light {
     --bs-btn-color: #d1d8de;
     --bs-btn-border-color: #3b444c;

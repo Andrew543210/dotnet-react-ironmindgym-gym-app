@@ -166,6 +166,7 @@ export const en = {
   'logger.restored': { one: 'Unsaved workout restored · {count} set', other: 'Unsaved workout restored · {count} sets' },
   'logger.draftSaved': 'Draft saved on this device',
   'logger.storageUnavailable': 'Draft storage unavailable — keep this page open',
+  'logger.updatedElsewhere': 'Draft updated in another tab',
   'logger.setRemoved': 'Set removed · draft saved',
   'logger.setUpdated': 'Set updated · draft saved',
   'logger.setLogged': 'Set logged · draft saved',

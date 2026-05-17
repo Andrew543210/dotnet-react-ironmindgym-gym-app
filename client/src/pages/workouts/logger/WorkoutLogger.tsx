@@ -31,7 +31,13 @@ export function WorkoutLogger({ options, userId }: WorkoutLoggerProps) {
   const catalog = options.exercises;
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [error, setError] = useState<Text | null>(null);
-  const { draft, status, canStore, update, discard, submit } = useWorkoutDraft({ options, userId });
+  const { draft, status, canStore, update, discard, submit } = useWorkoutDraft({
+    options, userId,
+    onReplaced: () => {
+      setEditingIndex(null);
+      setError(null);
+    },
+  });
   const [choice, setChoice] = useState(() => choiceOf(catalog.find((e) => e.exerciseId === draft.sets.at(-1)?.exerciseId)));
   const [fields, setFields] = useState<SetFields>(() =>
     startingFields(draft.sets, Number(choice.exerciseId) || undefined, options.defaultSetTypeId));

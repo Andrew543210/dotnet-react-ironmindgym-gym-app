@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { LoggerOptions } from '../../../api/types/workouts';
 import type { Text } from '../../../i18n/i18n';
-import { freshDraft, restoreDraft, type DraftSettings, type StoredDraft } from '../draft';
+import { applyStored, freshDraft, restoreDraft, type DraftSettings, type StoredDraft } from '../draft';
 import { draftStore } from '../draftStore';
 
 const draftSaved: Text = { key: 'logger.draftSaved' };
@@ -37,10 +37,11 @@ function emptied(draft: StoredDraft): StoredDraft {
 interface WorkoutDraftOptions {
   options: LoggerOptions;
   userId: number;
+  onReplaced: () => void;
 }
 
-// Restored from this device, saved on it after every change and guarded against closing the page.
-export function useWorkoutDraft({ options, userId }: WorkoutDraftOptions) {
+// Restored from this device, saved on it after every change, followed across tabs and guarded against closing the page.
+export function useWorkoutDraft({ options, userId, onReplaced }: WorkoutDraftOptions) {
   const store = useMemo(() => draftStore(userId), [userId]);
   const defaults = useMemo<DraftSettings>(() => {
     const splitTypeId = String(options.activeSplitTypeId ?? options.splitTypes[0]?.id ?? '');
@@ -54,6 +55,8 @@ export function useWorkoutDraft({ options, userId }: WorkoutDraftOptions) {
   const [canStore] = useState(storageWorks);
 
   const saved = useRef(false);
+  const changedElsewhere = useRef(false);
+  const replaced = useRef(onReplaced);
 
   function update(next: StoredDraft, message = draftSaved) {
     setDraft({ ...next, savedAt: Date.now() });
@@ -62,8 +65,29 @@ export function useWorkoutDraft({ options, userId }: WorkoutDraftOptions) {
 
   useEffect(() => {
     if (saved.current) return;
+    if (changedElsewhere.current) {
+      changedElsewhere.current = false;
+      return;
+    }
     store.write(draft);
   }, [draft, store]);
+
+  useEffect(() => {
+    replaced.current = onReplaced;
+  });
+
+  useEffect(() => {
+    function onStorage(event: StorageEvent) {
+      if (event.key !== store.key) return;
+      const stored = store.read();
+      changedElsewhere.current = true;
+      replaced.current();
+      setDraft((current) => (stored ? withValidSplit(applyStored(stored, current), options) : emptied(current)));
+      setStatus({ key: 'logger.updatedElsewhere' });
+    }
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, [store, options]);
 
   useEffect(() => {
     if (draft.sets.length === 0) return;

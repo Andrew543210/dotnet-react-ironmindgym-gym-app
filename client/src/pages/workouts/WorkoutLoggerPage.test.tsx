@@ -298,4 +298,29 @@ describe('workout logger', () => {
     await waitFor(() => expect(vibrate).toHaveBeenCalledTimes(1));
     Reflect.deleteProperty(navigator, 'vibrate');
   });
+
+  it('follows a change made to the same workout in another tab', async () => {
+    const draft = storeDraft();
+    renderLogger();
+    await screen.findByText('1 set logged');
+    // The page listens to other tabs from its effects, which run after the text is on screen.
+    await act(async () => {});
+
+    act(() => {
+      localStorage.setItem('ironmind-workout-5', JSON.stringify({ ...draft, sets: [loggedSet, loggedSet], savedAt: Date.now() }));
+      window.dispatchEvent(new StorageEvent('storage', { key: 'ironmind-workout-5' }));
+    });
+    expect(screen.getByText('Draft updated in another tab')).toBeInTheDocument();
+    expect(screen.getByText('2 sets logged')).toBeInTheDocument();
+
+    act(() => {
+      localStorage.removeItem('ironmind-workout-5');
+      window.dispatchEvent(new StorageEvent('storage', { key: 'ironmind-workout-5' }));
+    });
+    expect(screen.getByText('0 sets logged')).toBeInTheDocument();
+    act(() => {
+      window.dispatchEvent(new StorageEvent('storage', { key: 'another-key' }));
+    });
+    expect(screen.getByText('0 sets logged')).toBeInTheDocument();
+  });
 });

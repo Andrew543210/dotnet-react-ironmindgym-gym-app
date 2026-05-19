@@ -1,5 +1,11 @@
-import type { NamedOption } from './common';
+import type { NamedOption, WorkoutListItem } from './common';
 import type { CatalogExercise } from './exercises';
+
+export interface WorkoutHistory {
+  sessions: WorkoutListItem[];
+  page: number;
+  hasOlderSessions: boolean;
+}
 
 export interface LoggerOptions {
   activeSplitTypeName: string | null;

@@ -6,6 +6,7 @@ export const uk: Translation = {
   'common.save': 'Зберегти',
   'common.saving': 'Збереження…',
   'common.edit': 'Змінити',
+  'common.details': 'Детальніше',
   'common.exercise': 'Вправа',
   'common.email': 'Електронна пошта',
   'common.password': 'Пароль',
@@ -13,6 +14,7 @@ export const uk: Translation = {
 
   'unit.kg': '{value} кг',
   'unit.sec': '{value} с',
+  'unit.min': '{value} хв',
   'unit.kgShort': 'кг',
 
   'count.sets': { one: '{count} підхід', few: '{count} підходи', many: '{count} підходів', other: '{count} підходу' },
@@ -29,6 +31,7 @@ export const uk: Translation = {
   'errors.requestFailed': 'Запит не вдався ({status}).',
 
   'nav.overview': 'Огляд',
+  'nav.workout': 'Тренування',
   'nav.goals': 'Цілі',
   'nav.home': 'Головна',
   'nav.more': 'Ще',
@@ -161,6 +164,16 @@ export const uk: Translation = {
   'goals.confirmDelete': 'Видалити ціль «{title}»? Це не можна скасувати.',
 
   'workouts.title': 'Журнал тренувань',
+  'workouts.intro': 'Ваші тренування, одне за одним.',
+  'workouts.start': 'Почати тренування',
+  'workouts.unsaved': 'У вас є незбережене тренування: {sets}.',
+  'workouts.resume': 'Продовжити тренування',
+  'workouts.history': 'Історія тренувань',
+  'workouts.noOlder': 'Старіших тренувань немає.',
+  'workouts.entry': '{date} – {name} ({duration})',
+  'workouts.none': 'Тренувань ще немає. Почніть тренування, щоб записати перші підходи.',
+  'workouts.newer': 'Новіші',
+  'workouts.older': 'Старіші',
   'workout.type': 'Тип',
   'workout.rest': 'Відпочинок',
 

@@ -58,6 +58,7 @@
     --bs-btn-disabled-border-color: #eceff1;
     --bs-btn-focus-shadow-rgb: 236, 239, 241;
 }
+.btn-outline-primary,
 .btn-outline-secondary,
 .btn-outline-warning,
 .btn-outline-light {
@@ -163,4 +164,11 @@ input[type="number"] {
 }
 .table-responsive {
     border-radius: 8px;
+}
+.list-group-item {
+    background: var(--panel);
+    color: #d3dae1;
+    border-color: var(--line);
+    padding: 18px 20px;
+    font-size: 0.85rem;
 }

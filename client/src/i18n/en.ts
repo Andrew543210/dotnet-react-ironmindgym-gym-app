@@ -4,6 +4,7 @@ export const en = {
   'common.save': 'Save',
   'common.saving': 'Saving…',
   'common.edit': 'Edit',
+  'common.details': 'Details',
   'common.exercise': 'Exercise',
   'common.email': 'Email',
   'common.password': 'Password',
@@ -11,6 +12,7 @@ export const en = {
 
   'unit.kg': '{value} kg',
   'unit.sec': '{value} sec',
+  'unit.min': '{value} min',
   'unit.kgShort': 'kg',
 
   'count.sets': { one: '{count} set', other: '{count} sets' },
@@ -27,6 +29,7 @@ export const en = {
   'errors.requestFailed': 'Request failed ({status}).',
 
   'nav.overview': 'Overview',
+  'nav.workout': 'Workout',
   'nav.goals': 'Goals',
   'nav.home': 'Home',
   'nav.more': 'More',
@@ -159,6 +162,16 @@ export const en = {
   'goals.confirmDelete': 'Delete the goal "{title}"? This cannot be undone.',
 
   'workouts.title': 'Workout Logger',
+  'workouts.intro': 'Your training, session by session.',
+  'workouts.start': 'Start workout',
+  'workouts.unsaved': 'You have an unsaved workout with {sets}.',
+  'workouts.resume': 'Resume workout',
+  'workouts.history': 'Your workout history',
+  'workouts.noOlder': 'No older workouts.',
+  'workouts.entry': '{date} – {name} ({duration})',
+  'workouts.none': 'No workouts yet. Start a workout to log your first sets.',
+  'workouts.newer': 'Newer',
+  'workouts.older': 'Older',
   'workout.type': 'Type',
   'workout.rest': 'Rest',
 

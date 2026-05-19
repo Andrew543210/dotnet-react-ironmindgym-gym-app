@@ -7,11 +7,13 @@ interface Section {
 
 export const sections: (Section & { number: string })[] = [
   { to: '/', label: 'nav.overview', number: '01' },
-  { to: '/goals', label: 'nav.goals', number: '02' },
+  { to: '/workouts', label: 'nav.workout', number: '02' },
+  { to: '/goals', label: 'nav.goals', number: '03' },
 ];
 
 export const quickSections: (Section & { icon: string })[] = [
   { to: '/', label: 'nav.home', icon: '⌂' },
+  { to: '/workouts', label: 'nav.workout', icon: '＋' },
 ];
 
 export const otherSections: Section[] = [

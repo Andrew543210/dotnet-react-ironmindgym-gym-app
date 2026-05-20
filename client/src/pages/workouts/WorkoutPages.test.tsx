@@ -1,8 +1,9 @@
-import { act, screen } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
-import { athlete, held, mockApi, renderPage } from '../../test/harness';
-import { DRAFT_ID, loggedSet } from '../../test/fixtures';
+import { athlete, held, mockApi, renderPage, renderRoutes, respond } from '../../test/harness';
+import { DRAFT_ID, loggedSet, workout } from '../../test/fixtures';
+import { WorkoutDetailsPage } from './WorkoutDetailsPage';
 import { WorkoutHistoryPage } from './WorkoutHistoryPage';
 
 describe('workout history', () => {
@@ -38,5 +39,31 @@ describe('workout history', () => {
     renderPage('/workouts', <WorkoutHistoryPage />);
 
     expect(await screen.findByText('No workouts yet. Start a workout to log your first sets.')).toBeInTheDocument();
+  });
+});
+
+describe('workout details', () => {
+  it('shows each exercise type in its own units with the session summary', async () => {
+    mockApi({ 'GET /api/workouts/4': workout });
+    renderPage('/workouts/:id', <WorkoutDetailsPage />, '/workouts/4');
+
+    expect(await screen.findByText('Notes: Felt strong')).toBeInTheDocument();
+    const squat = screen.getByRole('heading', { name: 'Barbell Back Squat' }).parentElement!;
+    expect(within(squat).getByRole('columnheader', { name: 'Type' })).toBeInTheDocument();
+    expect(within(squat).getByText('100 kg')).toBeInTheDocument();
+    const rowing = screen.getByRole('heading', { name: 'Rowing Machine' }).parentElement!;
+    expect(within(rowing).getByText('6/10')).toBeInTheDocument();
+    expect(within(rowing).getByRole('columnheader', { name: 'Type' })).toBeInTheDocument();
+    expect(within(screen.getByRole('heading', { name: 'Weighted Plank' }).parentElement!).getByText('10 kg')).toBeInTheDocument();
+    expect(screen.getByText('New record')).toBeInTheDocument();
+    expect(screen.getByText('No added load')).toBeInTheDocument();
+    expect(screen.getByText('105.3%')).toBeInTheDocument();
+  });
+
+  it('shows that a workout does not exist', async () => {
+    mockApi({ 'GET /api/workouts/99': () => respond(404) });
+    renderRoutes([{ path: '/workouts/:id', element: <WorkoutDetailsPage /> }], '/workouts/99');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Not found. It may have been deleted.');
   });
 });

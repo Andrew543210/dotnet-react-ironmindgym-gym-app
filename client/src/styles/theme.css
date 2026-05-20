@@ -56,7 +56,8 @@ h6,
 .h2,
 .h3,
 .h4,
-.h5 {
+.h5,
+.h6 {
     color: var(--white);
     font-weight: 650;
     line-height: 1.2;
@@ -74,4 +75,8 @@ h6,
 }
 .h5 {
     font-size: 1.05rem;
+}
+.h6 {
+    font-size: 0.85rem;
+    letter-spacing: 0.015em;
 }

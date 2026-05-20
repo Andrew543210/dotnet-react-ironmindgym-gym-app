@@ -14,7 +14,7 @@
   <Property Name="sonar.cpd.exclusions">client/src/i18n/en.ts,client/src/i18n/uk.ts</Property>
 
   <!-- Rules that do not fit this project. -->
-  <Property Name="sonar.issue.ignore.multicriteria">awaits,dates,props,position,failure,status,motion,language</Property>
+  <Property Name="sonar.issue.ignore.multicriteria">awaits,dates,props,position,failure,status,motion,language,table</Property>
   <!-- A test waits for one short query at a time, so a blocking call holds up nobody. -->
   <Property Name="sonar.issue.ignore.multicriteria.awaits.ruleKey">csharpsquid:S6966</Property>
   <Property Name="sonar.issue.ignore.multicriteria.awaits.resourceKey">IronMindGym.Tests/**</Property>
@@ -39,4 +39,7 @@
   <!-- The language is checked when it is read back. -->
   <Property Name="sonar.issue.ignore.multicriteria.language.ruleKey">tssecurity:S8475</Property>
   <Property Name="sonar.issue.ignore.multicriteria.language.resourceKey">client/src/i18n/language.ts</Property>
+  <!-- A wide table scrolls, and only a table that takes the focus can be scrolled with the keyboard. -->
+  <Property Name="sonar.issue.ignore.multicriteria.table.ruleKey">typescript:S6845</Property>
+  <Property Name="sonar.issue.ignore.multicriteria.table.resourceKey">client/src/components/ui.tsx</Property>
 </SonarQubeAnalysisProperties>

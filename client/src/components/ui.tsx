@@ -47,3 +47,18 @@ export function EmptyState({ title, children }: { title: string; children: React
 export function Glyph({ children }: { children: string }) {
   return <span aria-hidden="true">{children}</span>;
 }
+
+interface ResponsiveTableProps {
+  label: string;
+  children: ReactNode;
+  className?: string;
+}
+
+// A wide table scrolls on a phone, so it takes the focus and has a name: the keyboard can then scroll it as well.
+export function ResponsiveTable({ label, children, className = 'table table-sm' }: ResponsiveTableProps) {
+  return (
+    <div className="table-responsive" role="group" aria-label={label} tabIndex={0}>
+      <table className={className}>{children}</table>
+    </div>
+  );
+}

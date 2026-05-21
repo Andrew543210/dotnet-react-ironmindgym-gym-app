@@ -5,6 +5,7 @@ import { ErrorAlert, PageState } from '../../components/ui';
 import { flash } from '../../flash';
 import { useAction, useApi, usePageTitle } from '../../hooks';
 import { useI18n } from '../../i18n/i18n';
+import { WorkoutReactions } from './WorkoutReactions';
 import { WorkoutSessionView } from './WorkoutSessionView';
 
 export function WorkoutDetailsPage() {
@@ -12,7 +13,7 @@ export function WorkoutDetailsPage() {
   usePageTitle(t('workoutDetails.title'));
   const navigate = useNavigate();
   const id = Number(useParams().id);
-  const { data, error, loading } = useApi<WorkoutDetails>(`/api/workouts/${id}`);
+  const { data, error, loading, reload } = useApi<WorkoutDetails>(`/api/workouts/${id}`);
   const remove = useAction();
 
   function deleteWorkout() {
@@ -29,6 +30,10 @@ export function WorkoutDetailsPage() {
       {!data ? <PageState error={error} loading={loading} /> : (
         <>
           <WorkoutSessionView workout={data} />
+          <WorkoutReactions workout={data} onComment={async (text) => {
+            await api.post(`/api/workouts/${id}/comments`, { text });
+            reload();
+          }} />
           <div className="mt-4">
             <ErrorAlert error={remove.error} />
             <button className="btn btn-outline-danger" type="button" disabled={remove.busy} onClick={deleteWorkout}>{t('workoutDetails.delete')}</button>

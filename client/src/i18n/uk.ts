@@ -200,6 +200,12 @@ export const uk: Translation = {
   'workout.newRecord': 'Новий рекорд',
   'workout.noLoad': 'Без додаткової ваги',
   'workout.noNewRecord': 'Без нового рекорду',
+  'workout.reactions': 'Реакції',
+  'workout.likes': 'Вподобання:',
+  'workout.comment': 'Коментар',
+  'workout.commentPlaceholder': 'Напишіть коментар',
+  'workout.post': 'Надіслати',
+  'workout.noComments': 'Коментарів ще немає.',
 
   'logger.intro': 'Підхід за підходом. Записуйте те, що справді виконали.',
   'logger.restored': {

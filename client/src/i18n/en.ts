@@ -198,6 +198,12 @@ export const en = {
   'workout.newRecord': 'New record',
   'workout.noLoad': 'No added load',
   'workout.noNewRecord': 'No new record',
+  'workout.reactions': 'Reactions',
+  'workout.likes': 'Likes:',
+  'workout.comment': 'Comment',
+  'workout.commentPlaceholder': 'Write a comment',
+  'workout.post': 'Post',
+  'workout.noComments': 'No comments yet.',
 
   'logger.intro': 'One set at a time. Log what you actually completed.',
   'logger.restored': { one: 'Unsaved workout restored · {count} set', other: 'Unsaved workout restored · {count} sets' },

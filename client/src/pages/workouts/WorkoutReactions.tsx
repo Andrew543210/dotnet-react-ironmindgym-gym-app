@@ -1,0 +1,63 @@
+import { useState, type SubmitEvent } from 'react';
+import type { WorkoutDetails } from '../../api/types/workouts';
+import { ErrorAlert } from '../../components/ui';
+import { localDateTime } from '../../format';
+import { useAction } from '../../hooks';
+import { useI18n } from '../../i18n/i18n';
+import { useAthlete } from '../../session';
+
+const MAX_COMMENT_LENGTH = 500;
+
+interface ReactionsProps {
+  workout: WorkoutDetails;
+  onComment: (text: string) => Promise<void>;
+}
+
+export function WorkoutReactions({ workout, onComment }: ReactionsProps) {
+  const { t } = useI18n();
+  const { timeZone } = useAthlete();
+  const [text, setText] = useState('');
+  const comment = useAction();
+
+  function submit(event: SubmitEvent) {
+    event.preventDefault();
+    const sent = text;
+    void comment.run(async () => {
+      await onComment(sent);
+      // Text typed while the comment was being posted stays in the field.
+      setText((value) => (value === sent ? '' : value));
+    });
+  }
+
+  return (
+    <div className="card mb-3"><div className="card-body">
+      <div className="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+        <div>
+          <strong>{t('workout.reactions')}</strong>
+          <div className="small">{t('workout.likes')} <span className="metric">{workout.likesCount}</span></div>
+        </div>
+      </div>
+      <ErrorAlert error={comment.error} />
+
+      <form className="row g-2" onSubmit={submit}>
+        <div className="col-md-10">
+          <label htmlFor="commentText" className="visually-hidden">{t('workout.comment')}</label>
+          <input type="text" id="commentText" maxLength={MAX_COMMENT_LENGTH} required className="form-control" placeholder={t('workout.commentPlaceholder')}
+            value={text} onChange={(e) => setText(e.target.value)} />
+        </div>
+        <div className="col-md-2">
+          <button type="submit" className="btn btn-outline-light w-100" disabled={comment.busy}>{t('workout.post')}</button>
+        </div>
+      </form>
+
+      <hr />
+      {workout.comments.length === 0 && <div className="small text-muted">{t('workout.noComments')}</div>}
+      {workout.comments.map((item, index) => (
+        <div className="mb-2" key={index}>
+          <div><strong>{item.authorUsername}</strong> <span className="small text-muted">{localDateTime(item.createdAt, timeZone)}</span></div>
+          <div className="text-break">{item.text}</div>
+        </div>
+      ))}
+    </div></div>
+  );
+}

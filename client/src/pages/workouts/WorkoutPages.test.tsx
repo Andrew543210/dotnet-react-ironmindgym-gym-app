@@ -1,6 +1,6 @@
 import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { athlete, held, mockApi, renderPage, renderRoutes, respond } from '../../test/harness';
 import { DRAFT_ID, loggedSet, workout } from '../../test/fixtures';
 import { WorkoutDetailsPage } from './WorkoutDetailsPage';
@@ -58,6 +58,50 @@ describe('workout details', () => {
     expect(screen.getByText('New record')).toBeInTheDocument();
     expect(screen.getByText('No added load')).toBeInTheDocument();
     expect(screen.getByText('105.3%')).toBeInTheDocument();
+    expect(screen.getByText('Great depth!')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Like' })).not.toBeInTheDocument();
+  });
+
+  it('posts a comment and deletes the workout after confirmation', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    let comments = workout.comments;
+    const calls = mockApi({
+      'GET /api/workouts/4': () => ({ ...workout, comments }),
+      'POST /api/workouts/4/comments': () => {
+        comments = [...comments, { authorUsername: 'athlete', text: 'Next time 105', createdAt: '2026-11-20T08:00:00Z' }];
+        return null;
+      },
+      'DELETE /api/workouts/4': null,
+    });
+    renderPage('/workouts/:id', <WorkoutDetailsPage />, '/workouts/4');
+    const user = userEvent.setup();
+
+    await user.type(await screen.findByLabelText('Comment'), 'Next time 105');
+    await user.click(screen.getByRole('button', { name: 'Post' }));
+    expect(await screen.findByText('Next time 105')).toBeInTheDocument();
+    expect(screen.getByLabelText('Comment')).toHaveValue('');
+
+    await user.click(screen.getByRole('button', { name: 'Delete workout' }));
+    expect(await screen.findByTestId('location')).toHaveTextContent('/workouts Workout deleted.');
+    expect(calls.filter((c) => c.method !== 'GET').map((c) => c.method)).toEqual(['POST', 'DELETE']);
+  });
+
+  it('keeps what was typed while a comment was being posted', async () => {
+    const posted = held(null);
+    mockApi({
+      'GET /api/workouts/4': workout,
+      'POST /api/workouts/4/comments': posted.reply,
+    });
+    renderPage('/workouts/:id', <WorkoutDetailsPage />, '/workouts/4');
+    const user = userEvent.setup();
+
+    await user.type(await screen.findByLabelText('Comment'), 'Next time 105');
+    await user.click(screen.getByRole('button', { name: 'Post' }));
+    await user.type(screen.getByLabelText('Comment'), ' for five');
+    act(() => posted.release());
+
+    await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Post' })).toBeEnabled());
+    expect(screen.getByLabelText('Comment')).toHaveValue('Next time 105 for five');
   });
 
   it('shows that a workout does not exist', async () => {

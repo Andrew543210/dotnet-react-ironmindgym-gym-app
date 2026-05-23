@@ -1,3 +1,4 @@
+
 export interface NamedOption {
   id: number;
   name: string;
@@ -10,6 +11,16 @@ export interface Intake {
   proteinG: number;
   fatG: number;
   carbsG: number;
+}
+
+export interface DatedIntake extends Intake {
+  date: string;
+}
+
+export interface EarnedAward {
+  name: string;
+  conditionDescription: string;
+  achievedAt: string;
 }
 
 export interface WorkoutListItem {

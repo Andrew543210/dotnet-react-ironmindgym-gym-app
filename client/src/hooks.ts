@@ -76,6 +76,17 @@ export function useAction() {
   return { busy, error, run, setError };
 }
 
+// The text of a field that stands for a value kept elsewhere, such as the address: it starts again when that value changes.
+export function useTypedText(value: string): [string, (text: string) => void] {
+  const [text, setText] = useState(value);
+  const [previousValue, setPreviousValue] = useState(value);
+  if (value !== previousValue) {
+    setPreviousValue(value);
+    setText(value);
+  }
+  return [text, setText];
+}
+
 export function usePageTitle(title: string) {
   useEffect(() => {
     document.title = `${title} · IronMind`;

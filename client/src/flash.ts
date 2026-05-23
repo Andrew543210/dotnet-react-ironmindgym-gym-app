@@ -1,4 +1,4 @@
-import { useLocation } from 'react-router';
+import { useLocation, useNavigate } from 'react-router';
 import type { Text } from './i18n/i18n';
 
 // The message travels as a text key, so it follows a change of the interface language.
@@ -14,4 +14,10 @@ export function flash(message: Text): FlashState {
 export function usePageAddress(): string {
   const { pathname, search } = useLocation();
   return pathname + search;
+}
+
+export function useFlashHere(): (message: Text) => void {
+  const navigate = useNavigate();
+  const address = usePageAddress();
+  return (message) => void navigate(address, { replace: true, state: flash(message) });
 }

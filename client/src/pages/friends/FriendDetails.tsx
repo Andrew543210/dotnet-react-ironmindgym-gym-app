@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Link } from 'react-router';
 import type { FriendCard } from '../../api/types/friends';
 import { Phrase } from '../../components/Phrase';
 import { ResponsiveTable } from '../../components/ui';
@@ -30,6 +31,7 @@ export function FriendDetails({ friend }: { friend: FriendCard }) {
                 name: workout.name,
                 duration: <span className="metric">{t('unit.min', { value: workout.durationMinutes })}</span>,
               }} />
+              <Link className="btn btn-outline-light btn-sm ms-2" to={`/friends/${friend.userId}/workouts/${workout.id}`}>{t('common.details')}</Link>
             </li>
           ))}
         </ul>

@@ -11,13 +11,15 @@ const MAX_COMMENT_LENGTH = 500;
 interface ReactionsProps {
   workout: WorkoutDetails;
   onComment: (text: string) => Promise<void>;
+  onLike?: (like: boolean) => Promise<void>;
 }
 
-export function WorkoutReactions({ workout, onComment }: ReactionsProps) {
+export function WorkoutReactions({ workout, onComment, onLike }: ReactionsProps) {
   const { t } = useI18n();
   const { timeZone } = useAthlete();
   const [text, setText] = useState('');
   const comment = useAction();
+  const like = useAction();
 
   function submit(event: SubmitEvent) {
     event.preventDefault();
@@ -36,8 +38,15 @@ export function WorkoutReactions({ workout, onComment }: ReactionsProps) {
           <strong>{t('workout.reactions')}</strong>
           <div className="small">{t('workout.likes')} <span className="metric">{workout.likesCount}</span></div>
         </div>
+        {onLike && !workout.isOwner && (
+          <button type="button" disabled={like.busy} aria-pressed={workout.isLikedByCurrentUser}
+            className={`btn ${workout.isLikedByCurrentUser ? 'btn-light' : 'btn-outline-light'} btn-sm`}
+            onClick={() => void like.run(() => onLike(!workout.isLikedByCurrentUser))}>
+            {workout.isLikedByCurrentUser ? t('workout.unlike') : t('workout.like')}
+          </button>
+        )}
       </div>
-      <ErrorAlert error={comment.error} />
+      <ErrorAlert error={like.error ?? comment.error} />
 
       <form className="row g-2" onSubmit={submit}>
         <div className="col-md-10">

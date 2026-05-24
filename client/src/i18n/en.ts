@@ -206,6 +206,9 @@ export const en = {
   'friends.noRecords': 'No personal records yet.',
   'friends.awards': 'Recent awards',
   'friends.noAwards': 'No awards yet.',
+  'friends.back': 'Back to friends',
+  'friendWorkout.title': 'Friend Workout Details',
+  'friendWorkout.heading': '{name} - Workout Details',
 
   'workouts.title': 'Workout Logger',
   'workouts.intro': 'Your training, session by session.',
@@ -246,6 +249,8 @@ export const en = {
   'workout.noNewRecord': 'No new record',
   'workout.reactions': 'Reactions',
   'workout.likes': 'Likes:',
+  'workout.like': 'Like',
+  'workout.unlike': 'Unlike',
   'workout.comment': 'Comment',
   'workout.commentPlaceholder': 'Write a comment',
   'workout.post': 'Post',

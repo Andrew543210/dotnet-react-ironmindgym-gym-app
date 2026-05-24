@@ -208,6 +208,9 @@ export const uk: Translation = {
   'friends.noRecords': 'Особистих рекордів ще немає.',
   'friends.awards': 'Останні нагороди',
   'friends.noAwards': 'Нагород ще немає.',
+  'friends.back': 'Назад до друзів',
+  'friendWorkout.title': 'Тренування друга',
+  'friendWorkout.heading': '{name}: деталі тренування',
 
   'workouts.title': 'Журнал тренувань',
   'workouts.intro': 'Ваші тренування, одне за одним.',
@@ -248,6 +251,8 @@ export const uk: Translation = {
   'workout.noNewRecord': 'Без нового рекорду',
   'workout.reactions': 'Реакції',
   'workout.likes': 'Вподобання:',
+  'workout.like': 'Вподобати',
+  'workout.unlike': 'Прибрати вподобання',
   'workout.comment': 'Коментар',
   'workout.commentPlaceholder': 'Напишіть коментар',
   'workout.post': 'Надіслати',

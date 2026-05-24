@@ -35,6 +35,7 @@ export const routes: RouteObject[] = [
               { path: '/workouts/new', lazy: page(() => import('./pages/workouts/WorkoutLoggerPage'), 'WorkoutLoggerPage') },
               { path: '/workouts/:id', lazy: page(() => import('./pages/workouts/WorkoutDetailsPage'), 'WorkoutDetailsPage') },
               { path: '/friends', lazy: page(() => import('./pages/friends/FriendsPage'), 'FriendsPage') },
+              { path: '/friends/:friendId/workouts/:sessionId', lazy: page(() => import('./pages/friends/FriendWorkoutPage'), 'FriendWorkoutPage') },
             ],
           },
           { path: '*', element: <NotFoundPage /> },

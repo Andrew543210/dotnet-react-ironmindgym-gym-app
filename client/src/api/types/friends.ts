@@ -1,4 +1,5 @@
 import type { DatedIntake, EarnedAward, WorkoutListItem } from './common';
+import type { WorkoutDetails } from './workouts';
 
 export interface FriendCard {
   userId: number;
@@ -24,3 +25,8 @@ export interface FriendIndex {
 }
 
 export type FriendRequestResult = 'Sent' | 'AlreadyRequested' | 'Connected' | 'AlreadyConnected';
+
+export interface FriendWorkout {
+  friendUsername: string;
+  workout: WorkoutDetails;
+}

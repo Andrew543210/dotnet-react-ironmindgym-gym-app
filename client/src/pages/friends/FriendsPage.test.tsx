@@ -2,8 +2,10 @@ import { act, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { Layout } from '../../components/Layout';
-import { mockApi, renderRoutes } from '../../test/harness';
+import { workout } from '../../test/fixtures';
+import { mockApi, renderPage, renderRoutes } from '../../test/harness';
 import { FriendsPage } from './FriendsPage';
+import { FriendWorkoutPage } from './FriendWorkoutPage';
 
 const friend = {
   userId: 9, username: 'partner', isFriend: true, requestSent: false, requestReceived: false, averageKcal: 2250.5,
@@ -33,6 +35,7 @@ describe('friends', () => {
 
     expect(await screen.findByText('Status: Friend')).toBeInTheDocument();
     expect(screen.getByText('2250.5')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Details' })).toHaveAttribute('href', '/friends/9/workouts/4');
     expect(screen.getAllByText('2026-11-19')).toHaveLength(2);
     expect(screen.getByText('First Rep')).toBeInTheDocument();
 
@@ -106,5 +109,31 @@ describe('friends', () => {
     await act(() => router.navigate(-1));
 
     expect(screen.getByLabelText('Username')).toHaveValue('');
+  });
+});
+
+describe('a friend’s workout', () => {
+  it('likes and comments on it', async () => {
+    let liked = false;
+    const route = '/api/friends/9/workouts/4';
+    const calls = mockApi({
+      [`GET ${route}`]: () => ({ friendUsername: 'partner', workout: { ...workout, isOwner: false, isLikedByCurrentUser: liked, likesCount: liked ? 2 : 1 } }),
+      [`PUT ${route}/like`]: () => {
+        liked = true;
+        return null;
+      },
+      [`POST ${route}/comments`]: null,
+    });
+    renderPage('/friends/:friendId/workouts/:sessionId', <FriendWorkoutPage />, '/friends/9/workouts/4');
+    const user = userEvent.setup();
+
+    expect(await screen.findByRole('heading', { name: 'partner - Workout Details' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Like' }));
+    expect(await screen.findByRole('button', { name: 'Unlike' })).toHaveAttribute('aria-pressed', 'true');
+    await user.type(screen.getByLabelText('Comment'), 'Strong!');
+    await user.click(screen.getByRole('button', { name: 'Post' }));
+
+    await vi.waitFor(() => expect(calls.find((c) => c.method === 'POST')?.body).toEqual({ text: 'Strong!' }));
+    expect(calls.find((c) => c.method === 'PUT')?.body).toEqual({ liked: true });
   });
 });

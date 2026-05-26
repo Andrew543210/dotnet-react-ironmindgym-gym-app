@@ -6,12 +6,63 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace IronMindGym.Tests.Api;
 
-public class HostingTests
+public sealed class HostingTests : IDisposable
 {
+    private readonly string webRoot = Directory.CreateTempSubdirectory("ironmind-client-").FullName;
+
+    public HostingTests()
+    {
+        File.WriteAllText(Path.Combine(webRoot, "index.html"), """
+            <html>
+              <head>
+                <meta name="description" content="Built page" />
+                <title>Built page</title>
+              </head>
+              <body><div id="root"></div></body>
+            </html>
+            """);
+        Directory.CreateDirectory(Path.Combine(webRoot, "assets"));
+        File.WriteAllText(Path.Combine(webRoot, "assets", "index-abc123.js"), "console.log('client');");
+    }
+
+    [Theory]
+    [InlineData("/")]
+    [InlineData("/login")]
+    [InlineData("/workouts/42")]
+    public async Task ClientRoutesServeTheReactAppToEveryone(string route)
+    {
+        using var app = new TestApplication(webRoot);
+        using var browser = app.Browser();
+
+        var response = await browser.GetAsync(route);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Contains("id=\"root\"", await response.Content.ReadAsStringAsync());
+        Assert.True(response.Headers.CacheControl?.NoCache);
+    }
+
+    [Fact]
+    public async Task BundlesAreCachedForeverAndPagesCarrySecurityHeaders()
+    {
+        using var app = new TestApplication(webRoot);
+        using var browser = app.Browser();
+
+        var bundle = await browser.GetAsync("/assets/index-abc123.js");
+
+        Assert.Equal(HttpStatusCode.OK, bundle.StatusCode);
+        Assert.Equal("public, max-age=31536000, immutable", bundle.Headers.CacheControl?.ToString());
+        Assert.Equal("nosniff", Assert.Single(bundle.Headers.GetValues("X-Content-Type-Options")));
+        Assert.Equal("DENY", Assert.Single(bundle.Headers.GetValues("X-Frame-Options")));
+        Assert.Equal("strict-origin-when-cross-origin", Assert.Single(bundle.Headers.GetValues("Referrer-Policy")));
+        var policy = Assert.Single(bundle.Headers.GetValues("Content-Security-Policy"));
+        Assert.Contains("script-src 'self'", policy, StringComparison.Ordinal);
+        Assert.Contains("frame-ancestors 'none'", policy, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task AFailedRequestKeepsTheSecurityHeaders()
     {
-        using var app = new TestApplication();
+        using var app = new TestApplication(webRoot);
         using var failing = app.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
             services.AddSingleton<IAntiforgery>(_ => throw new InvalidOperationException("Broken on purpose."))));
         using var browser = failing.CreateClient();
@@ -37,7 +88,7 @@ public class HostingTests
     [Fact]
     public async Task TheHealthEndpointReportsTheDatabaseWithoutASession()
     {
-        using var app = new TestApplication();
+        using var app = new TestApplication(webRoot);
         using var browser = app.Browser();
 
         var response = await browser.GetAsync("/healthz");
@@ -49,7 +100,7 @@ public class HostingTests
     [Fact]
     public async Task UnknownApiRoutesAreNotFoundInsteadOfThePage()
     {
-        using var app = new TestApplication();
+        using var app = new TestApplication(webRoot);
         using var browser = app.Browser();
 
         Assert.Equal(HttpStatusCode.NotFound, (await browser.GetAsync("/api/does-not-exist")).StatusCode);
@@ -72,4 +123,6 @@ public class HostingTests
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
         Assert.Null(response.Headers.Location);
     }
+
+    public void Dispose() => Directory.Delete(webRoot, recursive: true);
 }

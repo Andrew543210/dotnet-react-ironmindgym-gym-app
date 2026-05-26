@@ -9,7 +9,7 @@ using Microsoft.Extensions.Logging;
 
 namespace IronMindGym.Tests;
 
-public sealed class TestApplication : WebApplicationFactory<Program>
+public sealed class TestApplication(string? webRoot = null) : WebApplicationFactory<Program>
 {
     private readonly string connectionString = TestDatabase.Create();
 
@@ -19,6 +19,8 @@ public sealed class TestApplication : WebApplicationFactory<Program>
     {
         builder.UseEnvironment("Testing");
         builder.UseSetting("ConnectionStrings:DefaultConnection", connectionString);
+        if (webRoot is not null)
+            builder.UseWebRoot(webRoot);
         builder.ConfigureLogging(logging => logging.SetMinimumLevel(LogLevel.Error));
         builder.ConfigureTestServices(services => services.AddSingleton<TimeProvider>(Clock));
     }

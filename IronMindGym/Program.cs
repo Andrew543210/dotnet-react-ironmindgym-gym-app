@@ -39,6 +39,12 @@ app.UseExceptionHandler();
 if (!app.Environment.IsDevelopment())
     app.UseHsts();
 
+// Hashed bundles never change; the other files are revalidated on every visit.
+app.UseStaticFiles(new StaticFileOptions
+{
+    OnPrepareResponse = file => file.Context.Response.Headers.CacheControl =
+        file.Context.Request.Path.StartsWithSegments("/assets") ? "public, max-age=31536000, immutable" : "no-cache"
+});
 app.UseRouting();
 app.UseRateLimiter();
 app.UseCookiePolicy();
@@ -46,6 +52,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.UseCsrfProtection();
 app.MapApi();
+app.MapPages();
 app.MapHealthChecks(HealthProbe.Path).AllowAnonymous();
 // The description of the API is for its developers: /openapi/v1.json.
 if (app.Environment.IsDevelopment())

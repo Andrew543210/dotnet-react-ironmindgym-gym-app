@@ -33,6 +33,7 @@ public static class ServiceSetup
                 "Set ConnectionStrings:DefaultConnection to a PostgreSQL database. See README for the local Docker database."),
             npgsql => npgsql.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)));
         services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("database");
+        services.AddSingleton<PageTemplate>();
         services.AddJournalServices();
         return services;
     }

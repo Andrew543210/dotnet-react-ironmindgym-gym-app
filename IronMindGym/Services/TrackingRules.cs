@@ -34,10 +34,25 @@ public static class TrackingRules
         }
     }
 
+    // The progress page sends a result as two numbers whose meaning depends on the exercise type.
+    public static TrackedResult CheckPair(ExerciseType type, double first, double second) => type switch
+    {
+        ExerciseType.StrengthTraining => Check(type, first, WholeNumber(second), 0, 0),
+        ExerciseType.Cardio => Check(type, 0, 0, WholeNumber(first), WholeNumber(second)),
+        _ => Check(type, second, 0, WholeNumber(first), 0)
+    };
+
     public static void CheckRest(int restSeconds)
     {
         if (restSeconds is < 0 or > MaxRestSeconds)
             throw new DomainValidationException($"Rest must be between 0 and {MaxRestSeconds} seconds.");
+    }
+
+    private static int WholeNumber(double value)
+    {
+        if (!double.IsInteger(value) || value is < 0 or > MaxDurationSeconds)
+            throw new DomainValidationException("Repetitions, duration and intensity must be whole numbers within their allowed range.");
+        return (int)value;
     }
 
     private static void CheckLoad(double weightKg)

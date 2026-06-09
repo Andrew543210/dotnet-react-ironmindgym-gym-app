@@ -70,6 +70,18 @@ public sealed class ExerciseProgressService(IronMindDbContext db, TimeProvider c
         await transaction.CommitAsync(cancellationToken);
     }
 
+    public async Task SaveCurrentAsync(int userId, int exerciseId, CurrentResultRequest request, CancellationToken cancellationToken)
+    {
+        var exercise = await FindExerciseAsync(exerciseId, cancellationToken);
+        var result = TrackingRules.Check(exercise.Type, request.WeightKg ?? 0, request.Reps ?? 0, request.DurationSeconds ?? 0, request.Intensity ?? 0);
+        await using var transaction = await WriteLock.BeginForAthleteAsync(db, userId, cancellationToken);
+        var progress = await db.ExerciseProgress.FirstOrDefaultAsync(p => p.UserId == userId && p.ExerciseId == exerciseId, cancellationToken)
+            ?? throw new DomainValidationException("Save initial results first.");
+        SetCurrent(progress, result, clock.UtcNow());
+        await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+    }
+
     public async Task<bool> DeleteAsync(int userId, int exerciseId, CancellationToken cancellationToken) =>
         await db.ExerciseProgress.Where(p => p.UserId == userId && p.ExerciseId == exerciseId).ExecuteDeleteAsync(cancellationToken) > 0;
 

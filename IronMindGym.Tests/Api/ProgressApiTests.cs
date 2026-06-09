@@ -28,7 +28,7 @@ public class ProgressApiTests
     }
 
     [Fact]
-    public async Task ListShowsRepsForBodyweightAndEffortForCardio()
+    public async Task ListShowsRepsForBodyweightAndEffortForCardioAndCurrentResultsCanBeReplaced()
     {
         using var app = new TestApplication();
         using var api = app.Api();
@@ -38,12 +38,15 @@ public class ProgressApiTests
         await ApiClient.Ok(await api.Put($"/api/progress/{pushUps}", new { initialValue1 = 0, initialValue2 = 10, currentValue1 = 0, currentValue2 = 15 }));
         await ApiClient.Ok(await api.Put($"/api/progress/{cardio}", new { initialValue1 = 60, initialValue2 = 5, currentValue1 = 60, currentValue2 = 10 }));
 
+        await ApiClient.Ok(await api.Put($"/api/progress/{cardio}/current", new { durationSeconds = 90, intensity = 7 }));
         var entries = await api.Get<List<ExerciseProgressEntry>>("/api/progress");
 
         var bodyweight = entries.Single(e => e.ExerciseId == pushUps);
         Assert.Equal((5, 0.0), (bodyweight.RepsProgressCount, bodyweight.WeightProgressKg));
         var run = entries.Single(e => e.ExerciseId == cardio);
-        Assert.Equal((0, 5), (run.CardioDurationProgressSeconds, run.CardioIntensityProgressCount));
+        Assert.Equal((30, 2), (run.CardioDurationProgressSeconds, run.CardioIntensityProgressCount));
+        var other = app.Query(db => db.Exercises.First(e => e.Type == ExerciseType.StrengthTraining && e.Id != pushUps).Id);
+        Assert.Contains("Save initial results first.", await ApiClient.Errors(await api.Put($"/api/progress/{other}/current", new { weightKg = 50, reps = 5 })));
     }
 
     [Fact]

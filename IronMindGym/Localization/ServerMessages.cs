@@ -54,6 +54,7 @@ public static class ServerMessages
         [$"Rest must be between 0 and {TrackingRules.MaxRestSeconds} seconds."] = $"Відпочинок має тривати від 0 до {TrackingRules.MaxRestSeconds} секунд.",
         ["Repetitions, duration and intensity must be whole numbers within their allowed range."] = "Повторення, тривалість та інтенсивність мають бути цілими числами в допустимих межах.",
         ["Enter the starting and the latest result."] = "Введіть початковий і останній результати.",
+        ["Save initial results first."] = "Спершу збережіть початкові результати.",
         ["The text contains a character that cannot be stored."] = "Текст містить символ, який неможливо зберегти.",
         ["Write a comment first."] = "Спершу напишіть коментар.",
         [$"Comments are limited to {WorkoutSocialService.MaxCommentLength} characters."] = $"Коментар — не довше {WorkoutSocialService.MaxCommentLength} символів.",

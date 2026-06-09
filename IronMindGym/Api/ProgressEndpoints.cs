@@ -12,6 +12,7 @@ public static class ProgressEndpoints
         progress.MapGet("/catalog", Catalog);
         progress.MapGet("/{exerciseId:int}", Pair);
         progress.MapPut("/{exerciseId:int}", SaveResults);
+        progress.MapPut("/{exerciseId:int}/current", SaveCurrent);
         progress.MapDelete("/{exerciseId:int}", Delete);
     }
 
@@ -28,6 +29,13 @@ public static class ProgressEndpoints
         CurrentUser me, ExerciseProgressService progress, CancellationToken cancellationToken)
     {
         await progress.SaveResultsAsync(me.Id, exerciseId, request, cancellationToken);
+        return TypedResults.NoContent();
+    }
+
+    private static async Task<NoContent> SaveCurrent(int exerciseId, CurrentResultRequest request,
+        CurrentUser me, ExerciseProgressService progress, CancellationToken cancellationToken)
+    {
+        await progress.SaveCurrentAsync(me.Id, exerciseId, request, cancellationToken);
         return TypedResults.NoContent();
     }
 

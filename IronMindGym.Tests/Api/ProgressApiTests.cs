@@ -68,17 +68,26 @@ public class ProgressApiTests
     }
 
     [Fact]
-    public async Task OnlyTheOwnerDeletesATracker()
+    public async Task OnlyTheOwnerDeletesAndOnlyFriendsSeeTheTracker()
     {
         using var app = new TestApplication();
         using var owner = app.Api();
         using var other = app.Api();
-        await owner.Register("owner");
+        await owner.RegisterWithSetup("owner");
         await other.Register("other");
         var exercise = app.FirstExerciseId(ExerciseType.StrengthTraining);
         await ApiClient.Ok(await owner.Put($"/api/progress/{exercise}", new { initialValue1 = 40, initialValue2 = 8, currentValue1 = 45, currentValue2 = 8 }));
+        var ownerId = app.UserId("owner");
+        var otherId = app.UserId("other");
 
         Assert.Equal(HttpStatusCode.NotFound, (await other.Delete($"/api/progress/{exercise}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await other.Http.GetAsync($"/api/friends/{ownerId}/progress")).StatusCode);
+        await ApiClient.Ok(await other.Post($"/api/friends/{ownerId}/request"));
+        await ApiClient.Ok(await owner.Post($"/api/friends/{otherId}/accept"));
+        var friend = await other.Get<FriendProgressResponse>($"/api/friends/{ownerId}/progress");
+        Assert.Equal("owner", friend.FriendUsername);
+        Assert.Equal(5, Assert.Single(friend.Exercises).WeightProgressKg);
+        Assert.True(friend.CurrentStrengthCoefficient > 0);
 
         await ApiClient.Ok(await owner.Delete($"/api/progress/{exercise}"));
         Assert.Equal(0, app.Query(db => db.ExerciseProgress.Count()));

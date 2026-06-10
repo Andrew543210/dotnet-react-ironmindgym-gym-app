@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace IronMindGym.Services;
 
-public sealed class ExerciseProgressService(IronMindDbContext db, TimeProvider clock)
+public sealed class ExerciseProgressService(IronMindDbContext db, TimeProvider clock, FriendshipService friendships, StrengthService strength)
 {
     public async Task<List<ExerciseProgressEntry>> ListAsync(int userId, CancellationToken cancellationToken)
     {
@@ -80,6 +80,15 @@ public sealed class ExerciseProgressService(IronMindDbContext db, TimeProvider c
         SetCurrent(progress, result, clock.UtcNow());
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+    }
+
+    public async Task<FriendProgressResponse?> OfFriendAsync(int viewerId, int friendId, CancellationToken cancellationToken)
+    {
+        if (!await friendships.AreFriendsAsync(viewerId, friendId, cancellationToken))
+            return null;
+        var username = await db.Users.Where(u => u.Id == friendId).Select(u => u.Username).SingleAsync(cancellationToken);
+        var rank = await strength.RankAsync(friendId, cancellationToken);
+        return new FriendProgressResponse(username, rank.Coefficient, await ListAsync(friendId, cancellationToken));
     }
 
     public async Task<bool> DeleteAsync(int userId, int exerciseId, CancellationToken cancellationToken) =>

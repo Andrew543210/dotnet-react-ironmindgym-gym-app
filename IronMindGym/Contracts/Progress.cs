@@ -38,3 +38,5 @@ public sealed record ProgressResultsRequest(
     [Required(ErrorMessage = "Enter the starting and the latest result.")] double? CurrentValue2);
 
 public sealed record CurrentResultRequest(double? WeightKg, int? Reps, int? DurationSeconds, int? Intensity);
+
+public sealed record FriendProgressResponse(string FriendUsername, double CurrentStrengthCoefficient, List<ExerciseProgressEntry> Exercises);

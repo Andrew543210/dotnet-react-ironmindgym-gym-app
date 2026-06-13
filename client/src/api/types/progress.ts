@@ -1,0 +1,23 @@
+import type { ExerciseType } from './common';
+
+export interface ProgressEntry {
+  exerciseId: number;
+  exerciseName: string;
+  muscleGroup: string;
+  muscleSubGroup: string;
+  exerciseType: ExerciseType;
+  initialWeightKg: number;
+  initialReps: number;
+  initialDurationSeconds: number;
+  initialIntensity: number;
+  initialRecordedAt: string;
+  currentWeightKg: number;
+  currentReps: number;
+  currentDurationSeconds: number;
+  currentIntensity: number;
+  currentRecordedAt: string;
+  weightProgressKg: number;
+  repsProgressCount: number;
+  cardioDurationProgressSeconds: number;
+  cardioIntensityProgressCount: number;
+}

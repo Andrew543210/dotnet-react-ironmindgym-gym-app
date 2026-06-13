@@ -6,6 +6,7 @@ export const uk: Translation = {
   'common.save': 'Зберегти',
   'common.saving': 'Збереження…',
   'common.edit': 'Змінити',
+  'common.delete': 'Видалити',
   'common.details': 'Детальніше',
   'common.search': 'Шукати',
   'common.date': 'Дата',
@@ -18,10 +19,12 @@ export const uk: Translation = {
   'unit.sec': '{value} с',
   'unit.min': '{value} хв',
   'unit.kgShort': 'кг',
+  'unit.secShort': 'с',
 
   'count.sets': { one: '{count} підхід', few: '{count} підходи', many: '{count} підходів', other: '{count} підходу' },
   'count.reps': { one: '{count} повторення', few: '{count} повторення', many: '{count} повторень', other: '{count} повторення' },
   'count.minutes': { one: '{count} хвилина', few: '{count} хвилини', many: '{count} хвилин', other: '{count} хвилини' },
+  'word.reps': { one: 'повторення', few: 'повторення', many: 'повторень', other: 'повторення' },
 
   'macro.protein': 'Білки',
   'macro.carbs': 'Вуглеводи',
@@ -42,6 +45,7 @@ export const uk: Translation = {
 
   'nav.overview': 'Огляд',
   'nav.workout': 'Тренування',
+  'nav.progress': 'Прогрес',
   'nav.goals': 'Цілі',
   'nav.friends': 'Друзі',
   'nav.home': 'Головна',
@@ -347,5 +351,17 @@ export const uk: Translation = {
   'draft.noSets': 'Додайте хоча б один підхід, перш ніж завершувати тренування.',
   'draft.durationMinutes': 'Вкажіть тривалість тренування 1–600 хвилин у налаштуваннях тренування.',
   'draft.effortCell': 'зусилля {effort}/10',
+
+  'progress.title': 'Трекер прогресу',
+  'progress.heading': 'Трекер прогресу',
+  'progress.note': 'Порівнюйте вагу разом із повтореннями, а тривалість — із зусиллям і вагою. Саме лише більше число ще не означає кращої форми.',
+  'progress.empty': 'Прогрес ще не відстежується. Натисніть «Додати прогрес вправи», щоб почати!',
+  'progress.confirmDelete': 'Видалити трекер прогресу для вправи «{name}»?',
+  'progress.deleted': 'Трекер прогресу видалено.',
+  'progress.initial': 'Початок',
+  'progress.change': 'Зміна',
+  'progress.current': 'Зараз',
+  'progress.repsChange': '{value} повт.',
+  'progress.effortChange': '{value} зусилля',
   'settings.saved': 'Профіль оновлено.',
 };

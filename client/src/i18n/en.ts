@@ -4,6 +4,7 @@ export const en = {
   'common.save': 'Save',
   'common.saving': 'Saving…',
   'common.edit': 'Edit',
+  'common.delete': 'Delete',
   'common.details': 'Details',
   'common.search': 'Search',
   'common.date': 'Date',
@@ -16,10 +17,12 @@ export const en = {
   'unit.sec': '{value} sec',
   'unit.min': '{value} min',
   'unit.kgShort': 'kg',
+  'unit.secShort': 's',
 
   'count.sets': { one: '{count} set', other: '{count} sets' },
   'count.reps': { one: '{count} rep', other: '{count} reps' },
   'count.minutes': { one: '{count} minute', other: '{count} minutes' },
+  'word.reps': { one: 'rep', other: 'reps' },
 
   'macro.protein': 'Protein',
   'macro.carbs': 'Carbs',
@@ -40,6 +43,7 @@ export const en = {
 
   'nav.overview': 'Overview',
   'nav.workout': 'Workout',
+  'nav.progress': 'Progress',
   'nav.goals': 'Goals',
   'nav.friends': 'Friends',
   'nav.home': 'Home',
@@ -338,5 +342,17 @@ export const en = {
   'draft.noSets': 'Add a set before finishing your workout.',
   'draft.durationMinutes': 'Enter a workout duration of 1–600 minutes in Session settings.',
   'draft.effortCell': '{effort}/10 effort',
+
+  'progress.title': 'Progress Tracker',
+  'progress.heading': 'Progress tracker',
+  'progress.note': 'Compare load with reps, or duration with effort and load. A higher value alone does not measure improved fitness.',
+  'progress.empty': 'No progress tracked yet. Choose “Add exercise progress” to start!',
+  'progress.confirmDelete': 'Delete the progress tracker for {name}?',
+  'progress.deleted': 'Progress tracker deleted.',
+  'progress.initial': 'Initial',
+  'progress.change': 'Change',
+  'progress.current': 'Current',
+  'progress.repsChange': '{value} reps',
+  'progress.effortChange': '{value} effort',
   'settings.saved': 'Profile updated.',
 } as const;

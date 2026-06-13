@@ -73,3 +73,9 @@ export function deviceTimeZone(): string {
     return '';
   }
 }
+
+export function formatSigned(value: number, decimals = 1): string {
+  const rounded = Number(value.toFixed(decimals));
+  if (rounded === 0) return '0';
+  return `${rounded > 0 ? '+' : ''}${formatNumber(rounded, decimals)}`;
+}

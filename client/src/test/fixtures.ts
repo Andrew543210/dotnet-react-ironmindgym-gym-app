@@ -1,5 +1,6 @@
 import type { Overview, ResearchNote } from '../api/types/dashboard';
 import type { CatalogExercise } from '../api/types/exercises';
+import type { ProgressEntry } from '../api/types/progress';
 import type { WorkoutDetails } from '../api/types/workouts';
 import type { DraftSet, DraftSettings } from '../pages/workouts/draft';
 
@@ -72,3 +73,13 @@ export const workout: WorkoutDetails = {
   isLikedByCurrentUser: false,
   comments: [{ authorUsername: 'partner', text: 'Great depth!', createdAt: '2026-11-19T18:00:00Z' }],
 };
+
+export function progressEntry(overrides: Partial<ProgressEntry> = {}): ProgressEntry {
+  return {
+    exerciseId: 7, exerciseName: 'Flat Bench Press', muscleGroup: 'Chest', muscleSubGroup: 'Middle Chest', exerciseType: 'StrengthTraining',
+    initialWeightKg: 60, initialReps: 8, initialDurationSeconds: 0, initialIntensity: 0, initialRecordedAt: '2026-10-05T17:00:00Z',
+    currentWeightKg: 70, currentReps: 6, currentDurationSeconds: 0, currentIntensity: 0, currentRecordedAt: '2026-11-19T17:00:00Z',
+    weightProgressKg: 10, repsProgressCount: -2, cardioDurationProgressSeconds: 0, cardioIntensityProgressCount: 0,
+    ...overrides,
+  };
+}

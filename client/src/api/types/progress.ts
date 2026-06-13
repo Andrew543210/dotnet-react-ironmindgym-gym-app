@@ -21,3 +21,10 @@ export interface ProgressEntry {
   cardioDurationProgressSeconds: number;
   cardioIntensityProgressCount: number;
 }
+
+export interface ResultPair {
+  initialValue1: number;
+  initialValue2: number;
+  currentValue1: number;
+  currentValue2: number;
+}

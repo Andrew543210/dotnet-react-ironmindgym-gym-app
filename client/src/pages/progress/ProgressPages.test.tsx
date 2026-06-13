@@ -2,9 +2,58 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { Layout } from '../../components/Layout';
-import { progressEntry } from '../../test/fixtures';
-import { mockApi, renderPage, renderRoutes } from '../../test/harness';
+import { benchPress, progressEntry, weightedPlank } from '../../test/fixtures';
+import { mockApi, renderPage, renderRoutes, respond } from '../../test/harness';
 import { ProgressPage } from './ProgressPage';
+import { TrackExercisePage } from './TrackExercisePage';
+
+it('loads the saved results, compares them while typing and saves both columns', async () => {
+  const calls = mockApi({
+    'GET /api/progress/catalog': [weightedPlank],
+    'GET /api/progress/9': { initialValue1: 60, initialValue2: 10, currentValue1: 75, currentValue2: 10 },
+    'PUT /api/progress/9': null,
+  });
+  renderPage('/progress/track', <TrackExercisePage />, '/progress/track?exerciseId=9');
+  const user = userEvent.setup();
+
+  expect(await screen.findByText('+15 sec duration; 0 kg load. Compare under similar conditions.')).toBeInTheDocument();
+  const currentLoad = within(screen.getByRole('group', { name: 'Current results' })).getByLabelText('External load (kg)');
+  await user.clear(currentLoad);
+  await user.type(currentLoad, '12.5');
+  expect(screen.getByText('+15 sec duration; +2.5 kg load. Compare under similar conditions.')).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Set result' }));
+
+  expect(await screen.findByText('Results saved. Your next session starts from here.')).toBeInTheDocument();
+  expect(calls.filter((c) => c.method === 'PUT').map((c) => c.body)).toEqual([{ initialValue1: 60, initialValue2: 10, currentValue1: 75, currentValue2: 12.5 }]);
+});
+
+it('retries saved results that failed to load and refuses a strength pair out of range', async () => {
+  let failing = true;
+  mockApi({
+    'GET /api/progress/catalog': [benchPress],
+    'GET /api/progress/7': () => (failing ? respond(500) : null),
+  });
+  renderPage('/progress/track', <TrackExercisePage />, '/progress/track?exerciseId=7');
+  const user = userEvent.setup();
+
+  expect(await screen.findByText('Saved results are unavailable.')).toBeInTheDocument();
+  failing = false;
+  await user.click(screen.getByRole('button', { name: 'Retry' }));
+  expect(await screen.findByText('Enter your baseline and latest result to compare them.')).toBeInTheDocument();
+
+  const initial = within(screen.getByRole('group', { name: 'Initial results' }));
+  const current = within(screen.getByRole('group', { name: 'Current results' }));
+  await user.type(initial.getByLabelText('Load (kg)'), '60');
+  await user.type(initial.getByLabelText('Reps'), '5');
+  await user.type(current.getByLabelText('Load (kg)'), '70.25');
+  await user.type(current.getByLabelText('Reps'), '6');
+  await user.click(screen.getByRole('button', { name: 'Set result' }));
+  expect(screen.getByText('Enter valid baseline and current results in both columns.')).toBeInTheDocument();
+
+  await user.clear(current.getByLabelText('Load (kg)'));
+  await user.type(current.getByLabelText('Load (kg)'), '70');
+  expect(screen.getByText('+10 kg load; +1 reps. Compare under similar conditions.')).toBeInTheDocument();
+});
 
 describe('progress tracker', () => {
   it('shows and deletes a tracker', async () => {

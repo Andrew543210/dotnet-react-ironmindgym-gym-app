@@ -19,6 +19,11 @@ export const benchPress: CatalogExercise = {
   muscleGroupId: 1, muscleGroupName: 'Chest', muscleSubGroupId: 3, muscleSubGroupName: 'Middle Chest',
 };
 
+export const weightedPlank: CatalogExercise = {
+  exerciseId: 9, exerciseName: 'Weighted Plank', englishName: 'Weighted Plank', description: '', exerciseType: 'Timed',
+  muscleGroupId: 4, muscleGroupName: 'Core', muscleSubGroupId: 6, muscleSubGroupName: 'Abs',
+};
+
 export const researchNote: ResearchNote = {
   id: 7, publishedAt: '2021-05-01', title: 'Rest periods', thesisText: 'Longer rest helps strength.', source: 'Journal of Strength',
   sourceUrl: 'https://example.org/rest',

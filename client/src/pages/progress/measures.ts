@@ -9,8 +9,11 @@ interface Limits {
 
 // How one of the two values of a result is named, bounded and compared.
 export interface Measure {
+  field: 'weightKg' | 'reps' | 'durationSeconds' | 'intensity';
   label: PlainKey;
   placeholder?: PlainKey;
+  newLabel: PlainKey;
+  newPlaceholder: PlainKey;
   change: Extract<MessageKey, 'track.kgLoad' | 'track.repsUnit' | 'track.secDuration' | 'track.effortPoints'>;
   limits: Limits;
 }
@@ -18,33 +21,33 @@ export interface Measure {
 const load = { min: 0, max: 500, step: 0.5 };
 
 const duration: Measure = {
-  label: 'track.durationSeconds', placeholder: 'track.secondsPlaceholder',
-  change: 'track.secDuration', limits: { min: 1, max: 86400, step: 1 },
+  field: 'durationSeconds', label: 'track.durationSeconds', placeholder: 'track.secondsPlaceholder',
+  newLabel: 'progress.secondsLabel', newPlaceholder: 'progress.seconds', change: 'track.secDuration', limits: { min: 1, max: 86400, step: 1 },
 };
 
 export const measures: Record<ExerciseType, [Measure, Measure]> = {
   StrengthTraining: [
     {
-      label: 'track.load', placeholder: 'unit.kgShort',
-      change: 'track.kgLoad', limits: load,
+      field: 'weightKg', label: 'track.load', placeholder: 'unit.kgShort',
+      newLabel: 'progress.newWeightLabel', newPlaceholder: 'progress.newWeight', change: 'track.kgLoad', limits: load,
     },
     {
-      label: 'track.reps', placeholder: 'track.reps',
-      change: 'track.repsUnit', limits: { min: 1, max: 500, step: 1 },
+      field: 'reps', label: 'track.reps', placeholder: 'track.reps',
+      newLabel: 'progress.newRepsLabel', newPlaceholder: 'progress.newReps', change: 'track.repsUnit', limits: { min: 1, max: 500, step: 1 },
     },
   ],
   Cardio: [
     duration,
     {
-      label: 'track.intensity',
-      change: 'track.effortPoints', limits: { min: 1, max: 10, step: 1 },
+      field: 'intensity', label: 'track.intensity',
+      newLabel: 'progress.effortLabel', newPlaceholder: 'progress.effortLabel', change: 'track.effortPoints', limits: { min: 1, max: 10, step: 1 },
     },
   ],
   Timed: [
     duration,
     {
-      label: 'track.externalLoad', placeholder: 'unit.kgShort',
-      change: 'track.kgLoad', limits: load,
+      field: 'weightKg', label: 'track.externalLoad', placeholder: 'unit.kgShort',
+      newLabel: 'progress.loadLabel', newPlaceholder: 'progress.loadShort', change: 'track.kgLoad', limits: load,
     },
   ],
 };

@@ -6,6 +6,7 @@ import { useFlashHere } from '../../flash';
 import { useAction, useApi, usePageTitle } from '../../hooks';
 import { useI18n } from '../../i18n/i18n';
 import { ProgressGroups } from './ProgressCards';
+import { QuickUpdate } from './QuickUpdate';
 
 export function ProgressPage() {
   const { t } = useI18n();
@@ -33,16 +34,19 @@ export function ProgressPage() {
       {data?.length === 0 && <div className="alert alert-info">{t('progress.empty')}</div>}
       {data && data.length > 0 && (
         <ProgressGroups entries={data} renderControls={(entry) => (
-          <div className="row g-2 mt-auto">
-            <div className="col-6">
-              <Link className="btn btn-sm btn-outline-primary w-100" to={`/progress/track?exerciseId=${entry.exerciseId}`}>{t('common.edit')}</Link>
+          <>
+            <QuickUpdate entry={entry} onSaved={reload} />
+            <div className="row g-2 mt-auto">
+              <div className="col-6">
+                <Link className="btn btn-sm btn-outline-primary w-100" to={`/progress/track?exerciseId=${entry.exerciseId}`}>{t('common.edit')}</Link>
+              </div>
+              <div className="col-6">
+                <button type="button" className="btn btn-sm btn-outline-danger w-100" disabled={remove.busy} onClick={() => deleteEntry(entry)}>
+                  {t('common.delete')}
+                </button>
+              </div>
             </div>
-            <div className="col-6">
-              <button type="button" className="btn btn-sm btn-outline-danger w-100" disabled={remove.busy} onClick={() => deleteEntry(entry)}>
-                {t('common.delete')}
-              </button>
-            </div>
-          </div>
+          </>
         )} />
       )}
     </div>

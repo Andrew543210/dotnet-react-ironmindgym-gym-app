@@ -213,6 +213,7 @@ export const uk: Translation = {
   'friends.noRecords': 'Особистих рекордів ще немає.',
   'friends.awards': 'Останні нагороди',
   'friends.noAwards': 'Нагород ще немає.',
+  'friends.viewProgress': 'Відкрити трекер прогресу',
   'friends.back': 'Назад до друзів',
   'friendWorkout.title': 'Тренування друга',
   'friendWorkout.heading': '{name}: деталі тренування',
@@ -402,5 +403,9 @@ export const uk: Translation = {
   'track.current': 'Поточні результати',
   'track.setResult': 'Записати результат',
   'track.loadFailed': 'Не вдалося завантажити збережені результати.',
+  'friendProgress.title': 'Трекер прогресу друга',
+  'friendProgress.heading': '{name}: трекер прогресу',
+  'friendProgress.strength': 'Коефіцієнт сили',
+  'friendProgress.empty': '{name} ще не відстежує прогрес.',
   'settings.saved': 'Профіль оновлено.',
 };

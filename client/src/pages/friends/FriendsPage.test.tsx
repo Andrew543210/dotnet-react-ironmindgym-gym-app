@@ -1,9 +1,10 @@
-import { act, screen } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { Layout } from '../../components/Layout';
-import { workout } from '../../test/fixtures';
-import { mockApi, renderPage, renderRoutes } from '../../test/harness';
+import { progressEntry, workout } from '../../test/fixtures';
+import { mockApi, renderPage, renderRoutes, respond } from '../../test/harness';
+import { FriendProgressPage } from './FriendProgressPage';
 import { FriendsPage } from './FriendsPage';
 import { FriendWorkoutPage } from './FriendWorkoutPage';
 
@@ -38,6 +39,7 @@ describe('friends', () => {
     expect(screen.getByRole('link', { name: 'Details' })).toHaveAttribute('href', '/friends/9/workouts/4');
     expect(screen.getAllByText('2026-11-19')).toHaveLength(2);
     expect(screen.getByText('First Rep')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'View progress tracker' })).toHaveAttribute('href', '/friends/9/progress');
 
     await user.click(screen.getByRole('button', { name: 'Remove friend' }));
 
@@ -135,5 +137,47 @@ describe('a friend’s workout', () => {
 
     await vi.waitFor(() => expect(calls.find((c) => c.method === 'POST')?.body).toEqual({ text: 'Strong!' }));
     expect(calls.find((c) => c.method === 'PUT')?.body).toEqual({ liked: true });
+  });
+});
+
+describe('a friend’s progress', () => {
+  it('shows the friend’s strength and tracked exercises', async () => {
+    mockApi({
+      'GET /api/friends/9/progress': {
+        friendUsername: 'partner', currentStrengthCoefficient: 3.456,
+        exercises: [progressEntry(), progressEntry({
+          exerciseId: 8, exerciseName: 'Rowing Machine', muscleGroup: 'Cardio', muscleSubGroup: 'Full Body', exerciseType: 'Cardio',
+          initialDurationSeconds: 600, initialIntensity: 5, currentDurationSeconds: 660, currentIntensity: 7,
+          cardioDurationProgressSeconds: 60, cardioIntensityProgressCount: 2,
+        })],
+      },
+    });
+    renderPage('/friends/:friendId/progress', <FriendProgressPage />, '/friends/9/progress');
+
+    expect(await screen.findByText('3.46')).toBeInTheDocument();
+    const bench = screen.getByText('Flat Bench Press').closest('.card') as HTMLElement;
+    expect(within(bench).getByText('Oct 5, 2026')).toBeInTheDocument();
+    expect(within(bench).getByText('Nov 19, 2026')).toBeInTheDocument();
+    expect(within(bench).getByText('+10 kg')).toBeInTheDocument();
+    expect(within(bench).getByText('-2 reps')).toBeInTheDocument();
+    const rowing = screen.getByText('Rowing Machine').closest('.card') as HTMLElement;
+    expect(within(rowing).getByText('+60 sec')).toBeInTheDocument();
+    expect(within(rowing).getByText('+2 effort')).toBeInTheDocument();
+    expect(within(rowing).getByText('7/10')).toBeInTheDocument();
+  });
+
+  it('keeps its heading when it cannot be opened', async () => {
+    mockApi({ 'GET /api/friends/9/progress': () => respond(404) });
+    renderPage('/friends/:friendId/progress', <FriendProgressPage />, '/friends/9/progress');
+
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Friend Progress Tracker' })).toBeInTheDocument();
+  });
+
+  it('says when the friend tracks nothing yet', async () => {
+    mockApi({ 'GET /api/friends/9/progress': { friendUsername: 'partner', currentStrengthCoefficient: 0, exercises: [] } });
+    renderPage('/friends/:friendId/progress', <FriendProgressPage />, '/friends/9/progress');
+
+    expect(await screen.findByText("partner hasn't tracked any progress yet.")).toBeInTheDocument();
   });
 });

@@ -211,6 +211,7 @@ export const en = {
   'friends.noRecords': 'No personal records yet.',
   'friends.awards': 'Recent awards',
   'friends.noAwards': 'No awards yet.',
+  'friends.viewProgress': 'View progress tracker',
   'friends.back': 'Back to friends',
   'friendWorkout.title': 'Friend Workout Details',
   'friendWorkout.heading': '{name} - Workout Details',
@@ -393,5 +394,9 @@ export const en = {
   'track.current': 'Current results',
   'track.setResult': 'Set result',
   'track.loadFailed': 'Could not load your saved results.',
+  'friendProgress.title': 'Friend Progress Tracker',
+  'friendProgress.heading': '{name} – progress tracker',
+  'friendProgress.strength': 'Strength coefficient',
+  'friendProgress.empty': "{name} hasn't tracked any progress yet.",
   'settings.saved': 'Profile updated.',
 } as const;

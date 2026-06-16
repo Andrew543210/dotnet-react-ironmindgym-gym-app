@@ -86,6 +86,8 @@ export function FriendDetails({ friend }: { friend: FriendCard }) {
           ))}
         </ul>
       </Section>
+      <hr />
+      <Link to={`/friends/${friend.userId}/progress`} className="btn btn-outline-light btn-sm w-100">{t('friends.viewProgress')}</Link>
     </>
   );
 }

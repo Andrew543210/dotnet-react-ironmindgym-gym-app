@@ -28,3 +28,9 @@ export interface ResultPair {
   currentValue1: number;
   currentValue2: number;
 }
+
+export interface FriendProgress {
+  friendUsername: string;
+  currentStrengthCoefficient: number;
+  exercises: ProgressEntry[];
+}

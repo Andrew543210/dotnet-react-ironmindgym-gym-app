@@ -2,6 +2,8 @@ using IronMindGym.Models;
 
 namespace IronMindGym.Contracts;
 
+public sealed record ExerciseLibraryResponse(List<OptionResponse> MuscleGroups, List<ExerciseCatalogItem> Exercises);
+
 public sealed record ExerciseCatalogItem
 {
     public int ExerciseId { get; init; }

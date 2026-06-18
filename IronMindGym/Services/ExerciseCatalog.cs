@@ -26,4 +26,15 @@ public sealed class ExerciseCatalog(IronMindDbContext db)
             .ToListAsync(cancellationToken);
         return items.OrderBy(e => e.ExerciseName, Localized.Order).ToList();
     }
+
+    public async Task<List<OptionResponse>> MuscleGroupsAsync(CancellationToken cancellationToken)
+    {
+        var groups = await db.MuscleGroups.AsNoTracking()
+            .Select(g => new OptionResponse(g.Id, Localized.Pick(g.Name, g.NameUk)))
+            .ToListAsync(cancellationToken);
+        return groups.OrderBy(g => g.Name, Localized.Order).ToList();
+    }
+
+    public async Task<ExerciseLibraryResponse> LibraryAsync(CancellationToken cancellationToken) =>
+        new(await MuscleGroupsAsync(cancellationToken), await ItemsAsync(cancellationToken));
 }

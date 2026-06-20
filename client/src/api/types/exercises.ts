@@ -1,4 +1,4 @@
-import type { ExerciseType } from './common';
+import type { ExerciseType, NamedOption } from './common';
 
 export interface CatalogExercise {
   exerciseId: number;
@@ -10,4 +10,9 @@ export interface CatalogExercise {
   muscleGroupName: string;
   muscleSubGroupId: number;
   muscleSubGroupName: string;
+}
+
+export interface ExerciseLibrary {
+  muscleGroups: NamedOption[];
+  exercises: CatalogExercise[];
 }

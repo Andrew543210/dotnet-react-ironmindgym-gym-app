@@ -46,6 +46,7 @@ export const uk: Translation = {
 
   'nav.overview': 'Огляд',
   'nav.workout': 'Тренування',
+  'nav.exercises': 'Вправи',
   'nav.progress': 'Прогрес',
   'nav.goals': 'Цілі',
   'nav.friends': 'Друзі',
@@ -407,5 +408,25 @@ export const uk: Translation = {
   'friendProgress.heading': '{name}: трекер прогресу',
   'friendProgress.strength': 'Коефіцієнт сили',
   'friendProgress.empty': '{name} ще не відстежує прогрес.',
+  'exerciseType.StrengthTraining': 'Силова',
+  'exerciseType.Cardio': 'Кардіо',
+  'exerciseType.Timed': 'На час',
   'settings.saved': 'Профіль оновлено.',
+
+  'exercises.title': 'Бібліотека вправ',
+  'exercises.intro': 'Усі вправи, які можна записати: що вони тренують і як їх виконувати.',
+  'exercises.group': 'Група м’язів',
+  'exercises.allGroups': 'Усі групи м’язів',
+  'exercises.subgroup': 'Підгрупа',
+  'exercises.allSubgroups': 'Усі підгрупи',
+  'exercises.search': 'Пошук вправи чи опису',
+  'exercises.found': {
+    one: 'Знайдено {count} вправу',
+    few: 'Знайдено {count} вправи',
+    many: 'Знайдено {count} вправ',
+    other: 'Знайдено {count} вправи',
+  },
+  'exercises.none': 'Жодна вправа не відповідає цим фільтрам.',
+  'exercises.type': 'Тип',
+  'exercises.description': 'Опис',
 };

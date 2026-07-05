@@ -9,6 +9,60 @@ public class NutritionAdviceTests
     private static NutritionAdvice For(NutritionProfileSnapshot profile, DailyNutrition? day = null, params DailyNutrition[] recent) =>
         NutritionAdviceService.BuildAdvice(day ?? new DailyNutrition { Date = new DateOnly(2026, 11, 20) }, profile, recent);
 
+    [Fact]
+    public void AdultEstimatesFollowMifflinStJeorAndFitTheEnergyBudget()
+    {
+        var advice = For(new NutritionProfileSnapshot { Age = 24, WeightKg = 80, HeightCm = 180, EnergyEquation = EnergyEquation.Male, WorkoutsPerWeek = 3 });
+
+        Assert.Equal(1810, advice.BasalMetabolicRate);
+        Assert.Equal(1.5, advice.ActivityMultiplier);
+        Assert.Equal(EnergyEquation.Male, advice.EnergyEquation);
+        Assert.Equal(new NutritionTarget(2715, TargetSource.Estimate), advice.Calories);
+        Assert.Equal(new NutritionTarget(128, TargetSource.Estimate), advice.Protein);
+        Assert.Equal(new NutritionTarget(64, TargetSource.Estimate), advice.Fat);
+        Assert.Equal(TargetSource.Remainder, advice.Carbs.Source);
+        Assert.InRange(Math.Abs(advice.Protein.Value * 4 + advice.Fat.Value * 9 + advice.Carbs.Value * 4 - advice.Calories.Value), 0, 4);
+    }
+
+    [Theory]
+    [InlineData(0, 1.3)]
+    [InlineData(2, 1.5)]
+    [InlineData(5, 1.6)]
+    [InlineData(7, 1.7)]
+    public void TheActivityFactorFollowsThePlan(int workoutsPerWeek, double factor) =>
+        Assert.Equal(factor, For(new NutritionProfileSnapshot { Age = 30, WeightKg = 60, HeightCm = 165, EnergyEquation = EnergyEquation.Female, WorkoutsPerWeek = workoutsPerWeek }).ActivityMultiplier);
+
+    [Fact]
+    public void PersonalTargetsWinOverEstimates()
+    {
+        var advice = For(new NutritionProfileSnapshot
+        {
+            Age = 24,
+            WeightKg = 80,
+            HeightCm = 180,
+            EnergyEquation = EnergyEquation.Male,
+            CalorieTarget = 2400,
+            ProteinTarget = 140,
+            FatTarget = 70,
+            CarbsTarget = 280
+        });
+
+        Assert.Equal([new(2400, TargetSource.Personal), new(140, TargetSource.Personal), new(70, TargetSource.Personal), new NutritionTarget(280, TargetSource.Personal)],
+            new[] { advice.Calories, advice.Protein, advice.Fat, advice.Carbs });
+    }
+
+    [Theory]
+    [InlineData(15, EnergyEquation.Male)]
+    [InlineData(30, EnergyEquation.None)]
+    public void MinorsAndAthletesWithoutAnEquationGetNoEstimates(int age, EnergyEquation equation)
+    {
+        var advice = For(new NutritionProfileSnapshot { Age = age, WeightKg = 65, HeightCm = 170, EnergyEquation = equation });
+
+        Assert.Equal((0.0, 0.0, (EnergyEquation?)null), (advice.BasalMetabolicRate, advice.ActivityMultiplier, advice.EnergyEquation));
+        Assert.All(new[] { advice.Calories, advice.Protein, advice.Fat, advice.Carbs }, t => Assert.Equal(TargetSource.NotSet, t.Source));
+        Assert.Equal((0, 0), (advice.TargetsSet, advice.Score));
+    }
+
     [Theory]
     [InlineData(null, null)]
     [InlineData(100, null)]

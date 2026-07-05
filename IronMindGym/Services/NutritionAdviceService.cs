@@ -9,24 +9,35 @@ public sealed class NutritionProfileSnapshot
     public int? ProteinTarget { get; init; }
     public int? FatTarget { get; init; }
     public int? CarbsTarget { get; init; }
+    public EnergyEquation EnergyEquation { get; init; } = EnergyEquation.None;
+    public double? WeightKg { get; init; }
+    public double? HeightCm { get; init; }
+    public int? Age { get; init; }
+    public int WorkoutsPerWeek { get; init; }
 }
 
-// Carbohydrates without a target of their own get the energy that protein and fat leave.
+// Personal targets win. Adults with an energy equation get estimates: Mifflin–St Jeor BMR times an activity
+// factor, protein and fat per kg of bodyweight and carbohydrates from the rest.
 public static class NutritionAdviceService
 {
     private const int KcalPerProteinGram = 4;
     private const int KcalPerFatGram = 9;
     private const int KcalPerCarbsGram = 4;
+    private const double ProteinPerKg = 1.6;
+    private const double FatPerKg = 0.8;
     private const double MatchTolerance = 0.1;
     private const double MacroEnergyToleranceKcal = 150;
 
     private static readonly NutritionTarget NotSet = new(0, TargetSource.NotSet);
 
+    private sealed record EnergyEstimate(double BasalMetabolicRate, double ActivityFactor, double WeightKg);
+
     public static NutritionAdvice BuildAdvice(DailyNutrition day, NutritionProfileSnapshot profile, IReadOnlyList<DailyNutrition> recentLogs)
     {
-        var calories = Pick(profile.CalorieTarget);
-        var protein = Pick(profile.ProteinTarget);
-        var fat = Pick(profile.FatTarget);
+        var estimate = EstimateEnergy(profile);
+        var calories = Pick(profile.CalorieTarget, estimate?.BasalMetabolicRate * estimate?.ActivityFactor);
+        var protein = Pick(profile.ProteinTarget, estimate?.WeightKg * ProteinPerKg);
+        var fat = Pick(profile.FatTarget, estimate?.WeightKg * FatPerKg);
         var remainingEnergy = RemainingEnergy(calories, protein, fat);
         var carbs = CarbsTarget(profile.CarbsTarget, remainingEnergy);
 
@@ -39,6 +50,9 @@ public static class NutritionAdviceService
 
         return new NutritionAdvice(
             calories, protein, fat, carbs,
+            EnergyEquation: estimate is null ? null : profile.EnergyEquation,
+            BasalMetabolicRate: Math.Round(estimate?.BasalMetabolicRate ?? 0),
+            ActivityMultiplier: estimate?.ActivityFactor ?? 0,
             TargetsSet: targetsSet,
             TargetsMatched: matched,
             Score: targetsSet == 0 ? 0 : matched * 100 / targetsSet,
@@ -49,8 +63,35 @@ public static class NutritionAdviceService
             WeekAverageKcal: week.Count > 0 ? Math.Round(week.Average(l => l.CaloriesKcal)) : 0);
     }
 
-    private static NutritionTarget Pick(int? personal) =>
-        personal is { } chosen ? new(chosen, TargetSource.Personal) : NotSet;
+    private static EnergyEstimate? EstimateEnergy(NutritionProfileSnapshot profile)
+    {
+        if (profile is not { Age: >= 18 and var age, WeightKg: > 0 and var weightKg, HeightCm: > 0 and var heightCm })
+            return null;
+        int? sexConstant = profile.EnergyEquation switch
+        {
+            EnergyEquation.Male => 5,
+            EnergyEquation.Female => -161,
+            _ => null
+        };
+        return sexConstant is { } constant
+            ? new(10 * weightKg + 6.25 * heightCm - 5 * age + constant, ActivityFactorFor(profile.WorkoutsPerWeek), weightKg)
+            : null;
+    }
+
+    private static double ActivityFactorFor(int workoutsPerWeek) => workoutsPerWeek switch
+    {
+        <= 1 => 1.3,
+        <= 3 => 1.5,
+        <= 5 => 1.6,
+        _ => 1.7
+    };
+
+    private static NutritionTarget Pick(int? personal, double? estimate)
+    {
+        if (personal is { } chosen)
+            return new(chosen, TargetSource.Personal);
+        return estimate is { } estimated ? new(Math.Round(estimated), TargetSource.Estimate) : NotSet;
+    }
 
     // Null until all three targets are known, as there is nothing to subtract from.
     private static double? RemainingEnergy(NutritionTarget calories, NutritionTarget protein, NutritionTarget fat) =>

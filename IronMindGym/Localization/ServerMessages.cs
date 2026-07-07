@@ -33,6 +33,11 @@ public static class ServerMessages
         ["The deadlift must be between 0 and 500 kg."] = "Станова тяга має бути від 0 до 500 кг.",
         ["Plan between 1 and 7 workouts a week."] = "Плануйте від 1 до 7 тренувань на тиждень.",
         ["Choose a valid training split."] = "Оберіть наявний тип спліту.",
+        ["Choose a date within the last five years, up to today."] = "Оберіть дату за останні п’ять років, не пізніше сьогодні.",
+        ["Calories must be 0–10000 kcal."] = "Калорії мають бути в межах 0–10000 ккал.",
+        ["Protein must be 0–500 g."] = "Білки мають бути в межах 0–500 г.",
+        ["Fat must be 0–300 g."] = "Жири мають бути в межах 0–300 г.",
+        ["Carbs must be 0–1000 g."] = "Вуглеводи мають бути в межах 0–1000 г.",
 
         ["Enter a goal."] = "Введіть ціль.",
         ["A goal must be 3–80 characters long."] = "Ціль має містити від 3 до 80 символів.",

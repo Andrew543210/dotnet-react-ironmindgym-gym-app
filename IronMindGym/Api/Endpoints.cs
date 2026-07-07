@@ -16,6 +16,7 @@ public static class Endpoints
         api.MapWorkouts();
         api.MapExercises();
         api.MapProgress();
+        api.MapNutrition();
         api.MapGoals();
         api.MapFriends();
         api.MapProfile();

@@ -13,6 +13,12 @@ public sealed class AthleteCalendar(TimeZoneInfo zone, TimeProvider clock)
 
     public DateTime MonthAgoUtc => UtcNow.AddDays(-30);
 
+    public void EnsureJournalDay(DateOnly day)
+    {
+        if (day > Today || day < Today.AddYears(-5))
+            throw new DomainValidationException("Choose a date within the last five years, up to today.", "Date");
+    }
+
     public DateTime CurrentWeekStartUtc => WeekStartUtc(UtcNow);
 
     public string IanaZoneId => TimeZoneInfo.TryConvertWindowsIdToIanaId(Zone.Id, out var iana) ? iana : Zone.Id;

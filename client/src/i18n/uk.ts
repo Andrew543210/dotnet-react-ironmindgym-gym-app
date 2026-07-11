@@ -445,4 +445,7 @@ export const uk: Translation = {
   'nutrition.delete': 'Видалити запис',
   'nutrition.confirmDelete': 'Видалити запис харчування за {date}?',
   'nutrition.deleted': 'Запис видалено.',
+  'nutrition.recent': 'Останні записи',
+  'nutrition.none': 'Записів поки немає.',
+  'nutrition.selected': 'Вибрано',
 };

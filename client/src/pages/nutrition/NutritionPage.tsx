@@ -8,6 +8,7 @@ import { useI18n } from '../../i18n/i18n';
 import { useToday } from '../../session';
 import { DayForm, type DayChange } from './DayForm';
 import { DayPicker } from './DayPicker';
+import { RecentEntries } from './RecentEntries';
 
 export function NutritionPage() {
   const { t } = useI18n();
@@ -39,6 +40,7 @@ export function NutritionPage() {
         <>
           {/* A day that is logged or deleted starts the form again from what the server now holds. */}
           <DayForm key={`${data.date}:${data.isLogged}`} day={data} onChanged={(next) => { setChange(next); reload(); }} />
+          <RecentEntries day={data} onChoose={choose} />
         </>
       )}
     </>

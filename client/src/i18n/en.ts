@@ -431,4 +431,7 @@ export const en = {
   'nutrition.delete': 'Delete entry',
   'nutrition.confirmDelete': 'Delete the nutrition entry for {date}?',
   'nutrition.deleted': 'Entry deleted.',
+  'nutrition.recent': 'Recent entries',
+  'nutrition.none': 'No entries yet.',
+  'nutrition.selected': 'Selected',
 } as const;

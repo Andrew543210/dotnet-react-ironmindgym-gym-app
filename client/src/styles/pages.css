@@ -249,6 +249,18 @@ hr {
     font-weight: 700;
     letter-spacing: normal;
 }
+.formula-target {
+    padding: 18px;
+    background: #11171b;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+}
+.formula-hint {
+    display: block;
+    color: #8c99a4;
+    font-size: 0.7rem;
+    margin-top: 8px;
+}
 .goal-row {
     display: flex;
     justify-content: space-between;

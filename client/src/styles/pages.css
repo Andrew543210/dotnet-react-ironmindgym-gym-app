@@ -304,3 +304,32 @@ hr {
     font-weight: 600;
     color: #c5d0d8;
 }
+.macro-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+}
+.macro-grid > div {
+    border-top: 2px solid #53685d;
+    padding-top: 10px;
+}
+.macro-grid > div:nth-child(2) {
+    border-color: #646c7c;
+}
+.macro-grid > div:nth-child(3) {
+    border-color: #7b7163;
+}
+.macro-grid span {
+    font-size: 1.1rem;
+    font-weight: 650;
+}
+.macro-grid small {
+    font-size: 0.65rem;
+    font-weight: 400;
+    color: #87959f;
+}
+.macro-grid p {
+    color: #87959f;
+    font-size: 0.67rem;
+    margin: 5px 0 0;
+}

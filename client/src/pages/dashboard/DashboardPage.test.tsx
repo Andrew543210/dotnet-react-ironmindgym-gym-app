@@ -9,7 +9,7 @@ import { FeedNotePage } from './FeedNotePage';
 
 const routes = [{ path: '/', element: <DashboardPage /> }, { path: '/feed/:id', element: <FeedNotePage /> }];
 
-it('brings the week, rank, sessions, goals and research together and opens a note', async () => {
+it('brings the week, rank, sessions, nutrition, goals and research together and opens a note', async () => {
   mockApi({
     'GET /api/dashboard': overview,
     'GET /api/feed/7': researchNote,
@@ -26,6 +26,7 @@ it('brings the week, rank, sessions, goals and research together and opens a not
   expect(screen.getAllByText('Gym Centurion')[1]?.closest('.rank-item')).toHaveAttribute('aria-current', 'true');
   expect(screen.getByText('Noodle Nomad').closest('.rank-item')).not.toHaveAttribute('aria-current');
   expect(screen.getByRole('link', { name: /Legs day/ })).toHaveAttribute('href', '/workouts/4');
+  expect(screen.getByText('2100')).toBeInTheDocument();
   expect(screen.getByText('Squat 120 kg')).toBeInTheDocument();
   expect(screen.getByRole('link', { name: 'Read original source' })).toHaveAttribute('href', 'https://example.org/rest');
 

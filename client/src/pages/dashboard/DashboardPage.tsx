@@ -11,6 +11,7 @@ import { RankCard } from './RankCard';
 import { RecentWorkouts } from './RecentWorkouts';
 import { ResearchNotes } from './ResearchNotes';
 import { Summary } from './Summary';
+import { TodayNutrition } from './TodayNutrition';
 
 export function DashboardPage() {
   const { t } = useI18n();
@@ -36,9 +37,13 @@ export function DashboardPage() {
       <RankCard data={data} />
 
       <div className="row g-4 mt-1">
-        <div className="col-12">
+        <div className="col-lg-7">
           <SectionHeading title={t('dashboard.recent')} to="/workouts" link={t('dashboard.history')} />
           <RecentWorkouts workouts={data.recentWorkouts} />
+        </div>
+        <div className="col-lg-5">
+          <SectionHeading title={t('dashboard.nutrition')} to="/nutrition" link={t('dashboard.logFood')} />
+          <TodayNutrition intake={data.todayNutrition} />
         </div>
       </div>
 

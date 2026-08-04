@@ -66,6 +66,8 @@ public class WorkoutRecordTests
             Assert.Equal(2, stats.Count);
             Assert.All(stats, s => Assert.Equal(2, s.SetsCount));
             Assert.Equal(2, db.PersonalRecords.Count());
+            var statistics = new StatisticsService(db, new AthleteCalendars(db, TimeProvider.System));
+            Assert.Equal(1, (await statistics.BuildAsync(db.Users.Single().Id, CancellationToken.None)).FavoriteExerciseCount);
         });
     }
 

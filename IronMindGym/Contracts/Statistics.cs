@@ -1,5 +1,35 @@
 namespace IronMindGym.Contracts;
 
+public sealed record TrainingStatistics
+{
+    public int WorkoutsCompleted { get; init; }
+    public int TotalWorkoutMinutes { get; init; }
+    public double AvgWorkoutDurationMinutes { get; init; }
+    public int LongestStreak { get; init; }
+    public double AvgWeeklyWorkouts { get; init; }
+
+    public int TotalSetsCount { get; init; }
+    public double AvgSetsPerWorkout { get; init; }
+    public int AvgRestSeconds { get; init; }
+
+    public double TotalVolume { get; init; }
+    public double MonthlyTotalTonnage { get; init; }
+    public double Last7DaysVolume { get; init; }
+    public int Last7DaysWorkouts { get; init; }
+    public int Last7DaysMinutes { get; init; }
+
+    public int UniqueExercisesCount { get; init; }
+    public int ExercisesThisMonth { get; init; }
+    public string? FavoriteExerciseName { get; init; }
+    public int FavoriteExerciseCount { get; init; }
+
+    public double BestProgressPercent { get; init; }
+    public string? BestProgressExercise { get; init; }
+    public int TotalAwardsCount { get; init; }
+
+    public List<PersonalRecordItem> RecentRecords { get; init; } = [];
+}
+
 public sealed record PersonalRecordItem
 {
     public string MuscleGroupName { get; init; } = string.Empty;

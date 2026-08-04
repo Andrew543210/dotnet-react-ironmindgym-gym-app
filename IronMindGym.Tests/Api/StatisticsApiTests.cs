@@ -1,9 +1,82 @@
 using IronMindGym.Contracts;
+using IronMindGym.Models;
 
 namespace IronMindGym.Tests.Api;
 
 public class StatisticsApiTests
 {
+    [Fact]
+    public async Task SummaryAggregatesTheLoggedTraining()
+    {
+        using var app = new TestApplication();
+        using var api = app.Api();
+        await api.Register();
+        var (squat, row) = app.Query(db =>
+        {
+            var strength = db.Exercises.Where(e => e.Type == ExerciseType.StrengthTraining).OrderBy(e => e.Id).Take(2).ToList();
+            return (strength[0].Id, strength[1].Id);
+        });
+        var noon = DateTime.UtcNow.Date.AddHours(12);
+        await Journal.AddWorkoutAsync(app, noon.AddDays(-2), 60, (squat, 100, 5, 120), (squat, 100, 5, 180), (row, 50, 10, 60));
+        await Journal.AddWorkoutAsync(app, noon.AddDays(-3), 30, (squat, 90, 5, 90));
+        await Journal.AddWorkoutAsync(app, noon.AddDays(-40), 45, (squat, 40, 10, 60));
+
+        var stats = await api.Get<TrainingStatistics>("/api/statistics");
+
+        Assert.Equal((3, 135, 45.0), (stats.WorkoutsCompleted, stats.TotalWorkoutMinutes, stats.AvgWorkoutDurationMinutes));
+        Assert.Equal((5, 1.7, 102), (stats.TotalSetsCount, stats.AvgSetsPerWorkout, stats.AvgRestSeconds));
+        Assert.Equal((2350.0, 1950.0, 1950.0), (stats.TotalVolume, stats.MonthlyTotalTonnage, stats.Last7DaysVolume));
+        Assert.Equal((2, 90), (stats.Last7DaysWorkouts, stats.Last7DaysMinutes));
+        Assert.Equal((2, 2, 3), (stats.UniqueExercisesCount, stats.ExercisesThisMonth, stats.FavoriteExerciseCount));
+        Assert.NotNull(stats.FavoriteExerciseName);
+        Assert.Equal(2, stats.LongestStreak);
+        Assert.InRange(stats.AvgWeeklyWorkouts, 0.5, 0.6);
+    }
+
+    [Fact]
+    public async Task AnEmptyJournalHasNoStatistics()
+    {
+        using var app = new TestApplication();
+        using var api = app.Api();
+        await api.Register();
+
+        var stats = await api.Get<TrainingStatistics>("/api/statistics");
+
+        Assert.Equal((0, 0, 0, 0), (stats.WorkoutsCompleted, stats.TotalSetsCount, stats.AvgRestSeconds, stats.LongestStreak));
+        Assert.Null(stats.FavoriteExerciseName);
+        Assert.Null(stats.BestProgressExercise);
+        Assert.Equal((0, 0), (stats.Last7DaysWorkouts, stats.Last7DaysMinutes));
+        Assert.Empty(await api.Get<List<PersonalRecordItem>>("/api/statistics/records"));
+    }
+
+    [Fact]
+    public async Task BestProgressComparesLoadsAtTheSameRepetitions()
+    {
+        using var app = new TestApplication();
+        using var api = app.Api();
+        await api.Register();
+        var bench = app.ExerciseId("Flat Bench Press");
+        var squat = app.ExerciseId("Barbell Back Squat");
+        await ApiClient.Ok(await api.Put($"/api/progress/{bench}", new { initialValue1 = 50, initialValue2 = 8, currentValue1 = 60, currentValue2 = 8 }));
+        await ApiClient.Ok(await api.Put($"/api/progress/{squat}", new { initialValue1 = 60, initialValue2 = 8, currentValue1 = 100, currentValue2 = 3 }));
+
+        var stats = await api.Get<TrainingStatistics>("/api/statistics");
+
+        Assert.Equal(("Flat Bench Press", 20.0), (stats.BestProgressExercise, stats.BestProgressPercent));
+    }
+
+    [Fact]
+    public async Task ALossIsNotShownAsTheBestProgress()
+    {
+        using var app = new TestApplication();
+        using var api = app.Api();
+        await api.Register();
+        var bench = app.ExerciseId("Flat Bench Press");
+        await ApiClient.Ok(await api.Put($"/api/progress/{bench}", new { initialValue1 = 60, initialValue2 = 8, currentValue1 = 50, currentValue2 = 8 }));
+
+        Assert.Null((await api.Get<TrainingStatistics>("/api/statistics")).BestProgressExercise);
+    }
+
     [Fact]
     public async Task RecordsAreGroupedByMuscleAndTranslated()
     {
@@ -21,5 +94,6 @@ public class StatisticsApiTests
         Assert.Equal(["Chest", "Legs"], records.Select(r => r.MuscleGroupName));
         Assert.Equal((80.0, 110.0), (records[0].MaxWeightKg, records[1].MaxWeightKg));
         Assert.Contains(translated, r => r.ExerciseName == "Жим штанги лежачи");
+        Assert.True((await api.Get<TrainingStatistics>("/api/statistics")).TotalAwardsCount > 0);
     }
 }

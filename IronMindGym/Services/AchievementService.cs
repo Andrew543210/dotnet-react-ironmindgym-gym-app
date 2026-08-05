@@ -1,4 +1,6 @@
+using IronMindGym.Contracts;
 using IronMindGym.Data;
+using IronMindGym.Localization;
 using IronMindGym.Models;
 using Microsoft.EntityFrameworkCore;
 
@@ -22,6 +24,36 @@ public sealed class AchievementService(IronMindDbContext db, AthleteCalendars ca
             }
         }
         await db.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task<List<AwardProgressItem>> ProgressAsync(int userId, CancellationToken cancellationToken)
+    {
+        var earned = await EarnedCodesAsync(userId, cancellationToken);
+        var metrics = await MetricsAsync(userId, cancellationToken);
+        return AchievementCatalog.All.Select(award =>
+        {
+            var unlocked = earned.Contains(award.Code);
+            var current = metrics[award.MetricType];
+            return new AwardProgressItem
+            {
+                Code = award.Code,
+                Name = Localized.Pick(award.Name, award.NameUk),
+                ConditionDescription = Localized.Pick(award.ConditionDescription, award.ConditionDescriptionUk),
+                IsUnlocked = unlocked,
+                IsNumeric = award.ShowsProgress,
+                CurrentValue = award.ShowsProgress ? current : 0,
+                TargetValue = award.ShowsProgress ? award.TargetValue : 0,
+                ProgressPercent = ProgressPercent(award, current, unlocked)
+            };
+        }).ToList();
+    }
+
+    // An award without a counter is either done or not.
+    private static double ProgressPercent(AchievementDefinition award, double current, bool unlocked)
+    {
+        if (award.ShowsProgress)
+            return Math.Min(100.0, current / award.TargetValue * 100.0);
+        return unlocked ? 100.0 : 0.0;
     }
 
     private Task<HashSet<string>> EarnedCodesAsync(int userId, CancellationToken cancellationToken) =>

@@ -1,5 +1,6 @@
 using IronMindGym.Contracts;
 using IronMindGym.Models;
+using IronMindGym.Services;
 
 namespace IronMindGym.Tests.Api;
 
@@ -95,5 +96,26 @@ public class StatisticsApiTests
         Assert.Equal((80.0, 110.0), (records[0].MaxWeightKg, records[1].MaxWeightKg));
         Assert.Contains(translated, r => r.ExerciseName == "Жим штанги лежачи");
         Assert.True((await api.Get<TrainingStatistics>("/api/statistics")).TotalAwardsCount > 0);
+    }
+
+    [Fact]
+    public async Task AwardsShowProgressTowardsEachTarget()
+    {
+        using var app = new TestApplication();
+        using var api = app.Api();
+        await api.RegisterWithSetup();
+        var bench = app.ExerciseId("Flat Bench Press");
+        await ApiClient.Ok(await api.Post("/api/workouts", Journal.Workout((bench, 50, 5))));
+
+        var awards = await api.Get<List<AwardProgressItem>>("/api/awards");
+
+        Assert.Equal(AchievementCatalog.All.Count, awards.Count);
+        Assert.True(awards.Single(a => a.Code == "PROFILE_SETUP").IsUnlocked);
+        var firstWorkout = awards.Single(a => a.Code == "WORKOUT_001");
+        Assert.Equal((true, 100.0), (firstWorkout.IsUnlocked, firstWorkout.ProgressPercent));
+        var tenWorkouts = awards.Single(a => a.Code == "WORKOUT_010");
+        Assert.Equal((false, 1.0, 10.0, 10.0), (tenWorkouts.IsUnlocked, tenWorkouts.CurrentValue, tenWorkouts.TargetValue, tenWorkouts.ProgressPercent));
+        api.Http.DefaultRequestHeaders.AcceptLanguage.ParseAdd("uk");
+        Assert.Equal("Повна готовність", (await api.Get<List<AwardProgressItem>>("/api/awards")).Single(a => a.Code == "PROFILE_SETUP").Name);
     }
 }

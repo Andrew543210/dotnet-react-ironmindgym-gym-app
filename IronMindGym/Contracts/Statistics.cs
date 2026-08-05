@@ -38,3 +38,15 @@ public sealed record PersonalRecordItem
     public double MaxWeightKg { get; init; }
     public DateTime AchievedAt { get; init; }
 }
+
+public sealed record AwardProgressItem
+{
+    public required string Code { get; init; }
+    public required string Name { get; init; }
+    public required string ConditionDescription { get; init; }
+    public bool IsUnlocked { get; init; }
+    public bool IsNumeric { get; init; }
+    public double CurrentValue { get; init; }
+    public double TargetValue { get; init; }
+    public double ProgressPercent { get; init; }
+}

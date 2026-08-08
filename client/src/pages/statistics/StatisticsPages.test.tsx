@@ -2,6 +2,7 @@ import { screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { setLanguage } from '../../i18n/language';
 import { mockApi, renderPage } from '../../test/harness';
+import { RecordsPage } from './RecordsPage';
 import { StatisticsPage } from './StatisticsPage';
 
 const record = { muscleGroupName: 'Chest', muscleSubGroupName: 'Middle Chest', exerciseName: 'Flat Bench Press', maxWeightKg: 82.5, achievedAt: '2026-11-19T21:30:00Z' };
@@ -39,5 +40,13 @@ describe('statistics', () => {
     expect(await screen.findByText('5 днів')).toBeInTheDocument();
     expect(screen.getByText('Запишіть тренування, щоб побачити її тут.')).toBeInTheDocument();
     expect(screen.getByText('Рекордів поки немає. Запишіть силовий підхід із додатковою вагою, щоб встановити перший.')).toBeInTheDocument();
+  });
+
+  it('lists every record with its muscle group', async () => {
+    mockApi({ 'GET /api/statistics/records': [record] });
+    renderPage('/statistics/records', <RecordsPage />);
+
+    expect(await screen.findByText('Middle Chest')).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Focus area' })).toBeInTheDocument();
   });
 });

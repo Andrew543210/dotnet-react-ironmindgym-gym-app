@@ -68,11 +68,12 @@ export function StatisticsPage() {
 
       <div className="section-heading">
         <h2 className="h4">{t('statistics.recentRecords')}</h2>
+        <Link className="small text-muted" to="/statistics/records">{t('statistics.allRecords')}</Link>
       </div>
       <p className="small text-muted">{t('statistics.recordsNote')}</p>
       {data.recentRecords.length === 0
         ? <EmptyState title={t('statistics.noRecords')}><Link to="/workouts/new">{t('dashboard.start')}</Link></EmptyState>
-        : <RecordsTable records={data.recentRecords} />}
+        : <RecordsTable records={data.recentRecords} grouped={false} />}
     </>
   );
 }

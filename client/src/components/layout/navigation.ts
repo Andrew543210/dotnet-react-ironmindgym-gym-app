@@ -11,8 +11,9 @@ export const sections: (Section & { number: string })[] = [
   { to: '/exercises', label: 'nav.exercises', number: '03' },
   { to: '/progress', label: 'nav.progress', number: '04' },
   { to: '/nutrition', label: 'nav.nutrition', number: '05' },
-  { to: '/goals', label: 'nav.goals', number: '06' },
-  { to: '/friends', label: 'nav.friends', number: '07' },
+  { to: '/statistics', label: 'nav.statistics', number: '06' },
+  { to: '/goals', label: 'nav.goals', number: '07' },
+  { to: '/friends', label: 'nav.friends', number: '08' },
 ];
 
 export const quickSections: (Section & { icon: string })[] = [

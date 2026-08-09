@@ -54,6 +54,7 @@ export const uk: Translation = {
   'nav.nutrition': 'Харчування',
   'nav.statistics': 'Статистика',
   'nav.goals': 'Цілі',
+  'nav.awards': 'Нагороди',
   'nav.friends': 'Друзі',
   'nav.home': 'Головна',
   'nav.more': 'Ще',
@@ -426,6 +427,7 @@ export const uk: Translation = {
   'exerciseType.StrengthTraining': 'Силова',
   'exerciseType.Cardio': 'Кардіо',
   'exerciseType.Timed': 'На час',
+  'profile.allAwards': 'Усі нагороди',
   'settings.saved': 'Профіль оновлено.',
 
   'statistics.title': 'Статистика',
@@ -475,6 +477,13 @@ export const uk: Translation = {
   'records.group': 'Група',
   'records.focus': 'Зона',
   'records.back': 'Назад до статистики',
+
+  'awards.title': 'Нагороди',
+  'awards.intro': 'Усі досягнення та ваш поточний поступ до кожного з них.',
+  'awards.summary': 'Відкрито {unlocked} з {total}',
+  'awards.unlocked': 'Відкрито',
+  'awards.progress': 'Зараз: {current} / Мета: {target} ({percent}%)',
+  'awards.nonNumeric': 'Відкривається, щойно відповідний крок виконано.',
 
   'exercises.title': 'Бібліотека вправ',
   'exercises.intro': 'Усі вправи, які можна записати: що вони тренують і як їх виконувати.',

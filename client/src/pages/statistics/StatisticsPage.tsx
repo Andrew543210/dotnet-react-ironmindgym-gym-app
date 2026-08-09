@@ -2,7 +2,7 @@ import { Children, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import type { Statistics } from '../../api/types/statistics';
 import { StatCard } from '../../components/StatCard';
-import { EmptyState, PageState } from '../../components/ui';
+import { EmptyState, Glyph, PageState } from '../../components/ui';
 import { formatNumber } from '../../format';
 import { useApi, usePageTitle } from '../../hooks';
 import { useI18n } from '../../i18n/i18n';
@@ -38,7 +38,7 @@ export function StatisticsPage() {
       <StatRow columns={2}>
         <StatCard label={t('statistics.bestChange')} value={`${formatNumber(data.bestProgressPercent)}%`}
           note={data.bestProgressExercise ?? t('statistics.bestChangeNone')} />
-        <StatCard label={t('statistics.awards')} value={data.totalAwardsCount} />
+        <StatCard label={t('statistics.awards')} value={data.totalAwardsCount} note={<Link to="/awards">{t('profile.allAwards')} <Glyph>↗</Glyph></Link>} />
       </StatRow>
 
       <h2 className="h4 mt-5 mb-3">{t('statistics.volumeHeading')}</h2>

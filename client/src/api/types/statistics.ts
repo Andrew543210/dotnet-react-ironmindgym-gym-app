@@ -29,3 +29,14 @@ export interface Statistics {
   totalAwardsCount: number;
   recentRecords: PersonalRecord[];
 }
+
+export interface AwardProgress {
+  code: string;
+  name: string;
+  conditionDescription: string;
+  isUnlocked: boolean;
+  isNumeric: boolean;
+  currentValue: number;
+  targetValue: number;
+  progressPercent: number;
+}

@@ -2,6 +2,7 @@ import { screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { setLanguage } from '../../i18n/language';
 import { mockApi, renderPage } from '../../test/harness';
+import { AwardsPage } from './AwardsPage';
 import { RecordsPage } from './RecordsPage';
 import { StatisticsPage } from './StatisticsPage';
 
@@ -48,5 +49,24 @@ describe('statistics', () => {
 
     expect(await screen.findByText('Middle Chest')).toBeInTheDocument();
     expect(screen.getByRole('columnheader', { name: 'Focus area' })).toBeInTheDocument();
+  });
+});
+
+describe('awards', () => {
+  it('shows unlocked awards and progress towards the rest', async () => {
+    mockApi({
+      'GET /api/awards': [
+        { code: 'PROFILE_SETUP', name: 'Fully Set', conditionDescription: 'Complete your setup', isUnlocked: true, isNumeric: false, currentValue: 0, targetValue: 0, progressPercent: 100 },
+        { code: 'WORKOUT_010', name: 'Ten Strong', conditionDescription: 'Complete 10 workouts', isUnlocked: false, isNumeric: true, currentValue: 4, targetValue: 10, progressPercent: 40 },
+      ],
+    });
+    renderPage('/awards', <AwardsPage />);
+
+    expect(await screen.findByText('1 of 2 unlocked')).toBeInTheDocument();
+    expect(screen.getByText('Current: 4 / Target: 10 (40%)')).toBeInTheDocument();
+    expect(screen.getByRole('progressbar', { name: 'Ten Strong' })).toHaveAttribute('aria-valuenow', '40');
+    expect(screen.getByText('Unlocks once the related step is done.')).toBeInTheDocument();
+    expect(screen.getByTitle('Unlocked')).toHaveTextContent(/^✓ Unlocked$/);
+    expect(screen.getByText('✓')).toHaveAttribute('aria-hidden', 'true');
   });
 });

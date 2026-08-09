@@ -52,6 +52,7 @@ export const en = {
   'nav.nutrition': 'Nutrition',
   'nav.statistics': 'Statistics',
   'nav.goals': 'Goals',
+  'nav.awards': 'Awards',
   'nav.friends': 'Friends',
   'nav.home': 'Home',
   'nav.more': 'More',
@@ -417,6 +418,7 @@ export const en = {
   'exerciseType.StrengthTraining': 'Strength',
   'exerciseType.Cardio': 'Cardio',
   'exerciseType.Timed': 'Timed',
+  'profile.allAwards': 'All awards',
   'settings.saved': 'Profile updated.',
 
   'statistics.title': 'Statistics',
@@ -461,6 +463,13 @@ export const en = {
   'records.group': 'Group',
   'records.focus': 'Focus area',
   'records.back': 'Back to statistics',
+
+  'awards.title': 'Awards',
+  'awards.intro': 'Track all achievements and your current progress toward each goal.',
+  'awards.summary': '{unlocked} of {total} unlocked',
+  'awards.unlocked': 'Unlocked',
+  'awards.progress': 'Current: {current} / Target: {target} ({percent}%)',
+  'awards.nonNumeric': 'Unlocks once the related step is done.',
 
   'exercises.title': 'Exercise Library',
   'exercises.intro': 'Every exercise you can log, with what it trains and how to perform it.',

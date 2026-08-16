@@ -1,4 +1,5 @@
 using IronMindGym.Models;
+using IronMindGym.Security;
 using IronMindGym.Seed;
 using IronMindGym.Services;
 using IronMindGym.Tests.Api;
@@ -17,7 +18,7 @@ public class SeedingTests
         {
             var counts = (db.Exercises.Count(), db.Ranks.Count(), db.ResearchItems.Count(), db.Achievements.Count());
 
-            await DataSeeder.SeedAsync(db, CancellationToken.None);
+            await DataSeeder.SeedAsync(db, includeDemoData: false, TimeProvider.System, CancellationToken.None);
 
             Assert.Equal(counts, (db.Exercises.Count(), db.Ranks.Count(), db.ResearchItems.Count(), db.Achievements.Count()));
             Assert.Equal(ExerciseCatalogSeeder.Definitions().Count, db.Exercises.Count());
@@ -33,6 +34,35 @@ public class SeedingTests
             Assert.Equal(ReferenceData.SplitTypes.Select(s => s.Code), db.SplitTypes.OrderBy(s => s.Id).Select(s => s.Code));
             Assert.Equal(ReferenceData.SetTypes.Select(s => s.Code), db.SetTypes.OrderBy(s => s.Id).Select(s => s.Code));
             Assert.Equal(0, db.Users.Count());
+        });
+    }
+
+    [Fact]
+    public async Task DemoDataAddsTwoConnectedAthletesOnlyToAnEmptyDatabase()
+    {
+        using var app = new TestApplication();
+        await app.ExecuteAsync(async db =>
+        {
+            await DataSeeder.SeedAsync(db, includeDemoData: true, TimeProvider.System, CancellationToken.None);
+            await DataSeeder.SeedAsync(db, includeDemoData: true, TimeProvider.System, CancellationToken.None);
+
+            var demo = db.Users.Include(u => u.Profile).Single(u => u.Email == "demo@ironmind.app");
+            Assert.Equal(2, db.Users.Count());
+            Assert.True(PasswordHashUtility.Verify("DemoTraining123!", demo.PasswordHash));
+            var friendship = db.Friendships.Single();
+            Assert.Equal(FriendshipStatus.Accepted, friendship.Status);
+            Assert.Contains(friendship.RequestedByUserId, new[] { friendship.User1Id, friendship.User2Id });
+            Assert.Equal(3, db.WorkoutSessions.Count(s => s.UserId == demo.Id));
+            Assert.Equal((2, 1), (db.UserGoals.Count(g => !g.IsCompleted), db.UserGoals.Count(g => g.IsCompleted)));
+            Assert.Equal(7, db.DailyNutritions.Count(n => n.UserId == demo.Id));
+
+            var records = db.PersonalRecords.Where(r => r.UserId == demo.Id).ToDictionary(r => r.Exercise.Name, r => r.MaxWeightKg);
+            Assert.Equal(100, records["Flat Bench Press"]);
+            Assert.Equal(150, records["Barbell Back Squat"]);
+            var awards = db.UserAchievements.Where(a => a.UserId == demo.Id).Select(a => a.Achievement.Code).ToList();
+            Assert.Contains("BENCH_100", awards);
+            Assert.DoesNotContain("BENCH_120", awards);
+            Assert.Contains("FRIENDS_001", awards);
         });
     }
 
@@ -82,7 +112,7 @@ public class SeedingTests
             db.Ranks.Add(new StrengthRank { Name = "Retired Rank", MinStrengthCoefficient = 2 });
             db.SaveChanges();
 
-            await DataSeeder.SeedAsync(db, CancellationToken.None);
+            await DataSeeder.SeedAsync(db, includeDemoData: false, TimeProvider.System, CancellationToken.None);
 
             var calves = ExerciseCatalogSeeder.Definitions().Where(d => d.Subgroup == "Calves").Select(d => d.Name).Order().ToList();
             Assert.NotEmpty(calves);
@@ -112,7 +142,7 @@ public class SeedingTests
             db.Exercises.Single(e => e.Name == "Deadlift").Description = "An older English text";
             db.SaveChanges();
 
-            await DataSeeder.SeedAsync(db, CancellationToken.None);
+            await DataSeeder.SeedAsync(db, includeDemoData: false, TimeProvider.System, CancellationToken.None);
 
             Assert.Equal(0, db.Exercises.Count(e => e.NameUk == null));
             Assert.Equal("Станова тяга", db.Exercises.Single(e => e.Name == "Deadlift").NameUk);

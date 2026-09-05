@@ -3,6 +3,23 @@ using IronMindGym.Models;
 
 namespace IronMindGym.Contracts;
 
+public sealed record ProfileOverview(
+    string Username,
+    string Email,
+    int Age,
+    string RankName,
+    double StrengthCoefficient,
+    double? WeightKg,
+    double? HeightCm,
+    DateOnly? WeighedOn,
+    double? BenchPressKg,
+    double? SquatKg,
+    double? DeadliftKg,
+    List<WeightEntry> WeightHistory,
+    List<ProfileAchievement> Achievements);
+
+public sealed record WeightEntry(DateOnly Date, double ValueKg);
+
 public sealed record ProfileAchievement(string Name, string ConditionDescription, DateTime AchievedAt);
 
 public sealed record LanguageRequest(

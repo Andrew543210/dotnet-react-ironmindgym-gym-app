@@ -47,6 +47,7 @@ public static class ServiceSetup
         services.AddScoped<StrengthService>();
         services.AddScoped<GoalService>();
         services.AddScoped<ExerciseProgressService>();
+        services.AddScoped<ProfileService>();
         services.AddScoped<ProfileSettingsService>();
         services.AddScoped<WorkoutHistoryService>();
         services.AddScoped<WorkoutLoggingService>();

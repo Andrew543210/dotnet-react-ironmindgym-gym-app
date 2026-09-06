@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace IronMindGym.Services;
 
-public sealed class ProfileService(IronMindDbContext db, StrengthService strength)
+public sealed class ProfileService(IronMindDbContext db, AthleteCalendars calendars, StrengthService strength)
 {
     public async Task<ProfileOverview> BuildOverviewAsync(int userId, CancellationToken cancellationToken)
     {
@@ -32,5 +32,16 @@ public sealed class ProfileService(IronMindDbContext db, StrengthService strengt
                     Localized.Pick(a.Achievement.ConditionDescription, a.Achievement.ConditionDescriptionUk),
                     a.AchievedAt))
                 .ToListAsync(cancellationToken));
+    }
+
+    public async Task LogWeightAsync(int userId, DateOnly date, double weightKg, CancellationToken cancellationToken)
+    {
+        (await calendars.ForAsync(userId, cancellationToken)).EnsureJournalDay(date);
+        await using var transaction = await WriteLock.BeginForAthleteAsync(db, userId, cancellationToken);
+        if (!await AthleteSetup.IsCompleteAsync(db, userId, cancellationToken))
+            throw new DomainValidationException("Complete your profile first.");
+        await AthleteSetup.SaveWeighInAsync(db, userId, weightKg, date, cancellationToken);
+        await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
     }
 }

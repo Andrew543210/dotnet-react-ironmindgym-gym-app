@@ -9,12 +9,23 @@ public static class ProfileEndpoints
     {
         var profile = api.MapGroup("/profile").WithTags("Profile");
         profile.MapGet("", Overview);
+        profile.MapGet("/settings", Settings);
+        profile.MapPut("/settings", SaveSettings);
         profile.MapPut("/weights/{date}", LogWeight);
         profile.MapPut("/language", SaveLanguage);
     }
 
     private static Task<ProfileOverview> Overview(CurrentUser me, ProfileService profiles, CancellationToken cancellationToken) =>
         profiles.BuildOverviewAsync(me.Id, cancellationToken);
+
+    private static Task<ProfileSettingsResponse> Settings(CurrentUser me, ProfileSettingsService settings, CancellationToken cancellationToken) =>
+        settings.FormAsync(me.Id, cancellationToken);
+
+    private static async Task<NoContent> SaveSettings(ProfileSettings request, CurrentUser me, ProfileSettingsService settings, CancellationToken cancellationToken)
+    {
+        await settings.SaveAsync(me.Id, request, cancellationToken);
+        return TypedResults.NoContent();
+    }
 
     private static async Task<NoContent> LogWeight(DateOnly date, WeightRequest request, CurrentUser me, ProfileService profiles, CancellationToken cancellationToken)
     {

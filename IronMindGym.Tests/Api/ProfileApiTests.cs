@@ -1,9 +1,13 @@
 using IronMindGym.Contracts;
+using IronMindGym.Models;
 
 namespace IronMindGym.Tests.Api;
 
 public class ProfileApiTests
 {
+    private static async Task<ProfileSettings> Settings(ApiClient api) =>
+        (await api.Get<ProfileSettingsResponse>("/api/profile/settings")).Settings;
+
     [Fact]
     public async Task OverviewShowsTheAccountBodyRankAndWeighIns()
     {
@@ -23,6 +27,82 @@ public class ProfileApiTests
         Assert.Equal(today, profile.WeighedOn);
         Assert.Equal([80, 79.5], profile.WeightHistory.Select(w => w.ValueKg));
         Assert.Contains(profile.Achievements, a => a.Name == "Fully Set");
+    }
+
+    [Fact]
+    public async Task EditingTargetsDoesNotInventAWeighIn()
+    {
+        using var app = new TestApplication();
+        using var api = app.Api();
+        await api.RegisterWithSetup();
+        var settings = await Settings(api);
+        var weighIns = app.Query(db => db.WeightLogs.Count());
+        settings = settings with { CalorieTarget = 2600 };
+
+        await ApiClient.Ok(await api.Put("/api/profile/settings", settings));
+
+        Assert.Equal(2600, app.Query(db => db.Profiles.Single().CalorieTarget));
+        Assert.Equal(weighIns, app.Query(db => db.WeightLogs.Count()));
+    }
+
+    [Fact]
+    public async Task ChangingBodyweightAndHeightRecordsTodaysWeighInAndTheHeight()
+    {
+        using var app = new TestApplication();
+        using var api = app.Api();
+        await api.RegisterWithSetup();
+        var settings = await Settings(api);
+        settings = settings with
+        {
+            WeightKg = 81.5,
+            HeightCm = 181,
+            SplitTypeId = app.Query(db => db.SplitTypes.Single(s => s.Code == SplitTypeCode.LegsBackChest).Id),
+            WorkoutsPerWeek = 5
+        };
+
+        await ApiClient.Ok(await api.Put("/api/profile/settings", settings));
+
+        Assert.Equal(81.5, app.Query(db => db.WeightLogs.Single().ValueKg));
+        Assert.Equal(181, app.Query(db => db.Profiles.Single().HeightCm));
+        var plan = app.Query(db => db.WorkoutPlans.Single());
+        Assert.Equal((settings.SplitTypeId, 5), (plan.SplitTypeId, plan.WorkoutsPerWeek));
+        Assert.Equal(81.5, (await Settings(api)).WeightKg);
+    }
+
+    [Fact]
+    public async Task SettingsRejectUnknownZonesSplitsAndTakenUsernames()
+    {
+        using var app = new TestApplication();
+        using var api = app.Api();
+        using var other = app.Api();
+        await api.RegisterWithSetup();
+        await other.Register("taken");
+        var settings = await Settings(api);
+
+        Assert.Contains("Enter a time zone such as Europe/Kyiv, or leave it empty to use UTC.",
+            await ApiClient.Errors(await api.Put("/api/profile/settings", settings with { TimeZone = "Mars/Olympus" })));
+        Assert.Contains("Choose a valid training split.", await ApiClient.Errors(await api.Put("/api/profile/settings", settings with { SplitTypeId = 999 })));
+        Assert.Contains("This username is already taken.", await ApiClient.Errors(await api.Put("/api/profile/settings", settings with { Username = "TAKEN" })));
+        Assert.NotEmpty(await ApiClient.Errors(await api.Put("/api/profile/settings", settings with { Username = "bad name!" })));
+
+        Assert.Null(app.Query(db => db.Profiles.Single(p => p.User.Username == "athlete").TimeZone));
+    }
+
+    [Fact]
+    public async Task AnAthleteAheadOfUtcLogsWeightForTheirOwnToday()
+    {
+        using var app = new TestApplication();
+        app.Clock.Set(new DateTimeOffset(2026, 11, 20, 12, 0, 0, TimeSpan.Zero));
+        using var api = app.Api();
+        await api.RegisterWithSetup();
+        var settings = await Settings(api);
+        await ApiClient.Ok(await api.Put("/api/profile/settings", settings with { TimeZone = "Pacific/Kiritimati" }));
+        var localToday = new DateOnly(2026, 11, 21);
+
+        await ApiClient.Ok(await api.Put($"/api/profile/weights/{ApiClient.Iso(localToday)}", new { weightKg = 79.6 }));
+
+        Assert.Equal(79.6, app.Query(db => db.WeightLogs.Single(w => w.Date == localToday).ValueKg));
+        Assert.Equal(79.6, (await api.Get<ProfileOverview>("/api/profile")).WeightKg);
     }
 
     [Fact]

@@ -22,6 +22,8 @@ public sealed record WeightEntry(DateOnly Date, double ValueKg);
 
 public sealed record ProfileAchievement(string Name, string ConditionDescription, DateTime AchievedAt);
 
+public sealed record ProfileSettingsResponse(ProfileSettings Settings, List<OptionResponse> SplitTypes);
+
 public sealed record WeightRequest([Range(30, 250, ErrorMessage = "Enter a weight between 30 and 250 kg.")] double WeightKg);
 
 public sealed record LanguageRequest(

@@ -1,3 +1,4 @@
+using System.Net;
 using IronMindGym.Contracts;
 using IronMindGym.Models;
 
@@ -121,5 +122,47 @@ public class ProfileApiTests
         await ApiClient.Ok(await api.Put($"/api/profile/weights/{ApiClient.Iso(today.AddDays(-2))}", new { weightKg = 80 }));
         await ApiClient.Ok(await api.Put($"/api/profile/weights/{ApiClient.Iso(today.AddDays(-2))}", new { weightKg = 79 }));
         Assert.Equal(79, app.Query(db => db.WeightLogs.Single(w => w.Date == today.AddDays(-2))).ValueKg);
+    }
+
+    [Fact]
+    public async Task ChangingThePasswordEndsEverySession()
+    {
+        using var app = new TestApplication();
+        using var first = app.Api();
+        using var second = app.Api();
+        await first.Register();
+        await second.SignIn("athlete@example.com");
+
+        Assert.Contains("Current password is incorrect.", await ApiClient.Errors(await first.Put("/api/profile/password",
+            new { currentPassword = "WrongPassword123!", newPassword = "NewTrainingPassword123!", confirmPassword = "NewTrainingPassword123!" })));
+        Assert.Contains("This password is easy to guess. Choose a less common one.", await ApiClient.Errors(await first.Put("/api/profile/password",
+            new { currentPassword = ApiClient.Password, newPassword = "password123", confirmPassword = "password123" })));
+        Assert.Contains("Passwords must match.", await ApiClient.Errors(await first.Put("/api/profile/password",
+            new { currentPassword = ApiClient.Password, newPassword = "NewTrainingPassword123!", confirmPassword = "Different123!" })));
+        await ApiClient.Ok(await first.Put("/api/profile/password",
+            new { currentPassword = ApiClient.Password, newPassword = "NewTrainingPassword123!", confirmPassword = "NewTrainingPassword123!" }));
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await first.Http.GetAsync("/api/profile")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await second.Http.GetAsync("/api/profile")).StatusCode);
+        await second.SignIn("athlete@example.com", "NewTrainingPassword123!");
+        Assert.Equal(HttpStatusCode.OK, (await second.Http.GetAsync("/api/profile")).StatusCode);
+    }
+
+    [Fact]
+    public async Task GuessingTheCurrentPasswordIsRateLimited()
+    {
+        using var app = new TestApplication();
+        using var api = app.Api();
+        await api.Register();
+
+        var statuses = new List<HttpStatusCode>();
+        for (var attempt = 0; attempt < 10; attempt++)
+        {
+            statuses.Add((await api.Put("/api/profile/password",
+                new { currentPassword = $"WrongPassword{attempt}!", newPassword = "NewTrainingPassword123!", confirmPassword = "NewTrainingPassword123!" })).StatusCode);
+        }
+
+        Assert.All(statuses.Take(9), status => Assert.Equal(HttpStatusCode.BadRequest, status));
+        Assert.Equal(HttpStatusCode.TooManyRequests, statuses[9]);
     }
 }

@@ -1,4 +1,6 @@
 using IronMindGym.Contracts;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace IronMindGym.Api;
@@ -11,6 +13,7 @@ public static class ProfileEndpoints
         profile.MapGet("", Overview);
         profile.MapGet("/settings", Settings);
         profile.MapPut("/settings", SaveSettings);
+        profile.MapPut("/password", ChangePassword).RequireRateLimiting(RateLimitPolicies.Authentication);
         profile.MapPut("/weights/{date}", LogWeight);
         profile.MapPut("/language", SaveLanguage);
     }
@@ -24,6 +27,14 @@ public static class ProfileEndpoints
     private static async Task<NoContent> SaveSettings(ProfileSettings request, CurrentUser me, ProfileSettingsService settings, CancellationToken cancellationToken)
     {
         await settings.SaveAsync(me.Id, request, cancellationToken);
+        return TypedResults.NoContent();
+    }
+
+    private static async Task<NoContent> ChangePassword(ChangePasswordRequest request, HttpContext context,
+        CurrentUser me, AccountService accounts, CancellationToken cancellationToken)
+    {
+        await accounts.ChangePasswordAsync(me.Id, request, cancellationToken);
+        await context.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
         return TypedResults.NoContent();
     }
 

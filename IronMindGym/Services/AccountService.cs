@@ -72,6 +72,22 @@ public sealed partial class AccountService(IronMindDbContext db, AthleteCalendar
         return user;
     }
 
+    // A new security stamp ends every other session of the account.
+    public async Task ChangePasswordAsync(int userId, ChangePasswordRequest request, CancellationToken cancellationToken)
+    {
+        var user = await db.Users.SingleAsync(u => u.Id == userId, cancellationToken);
+        if (!PasswordHashUtility.Verify(request.CurrentPassword, user.PasswordHash))
+        {
+            WrongPasswordTried(logger, userId);
+            throw new DomainValidationException("Current password is incorrect.", nameof(request.CurrentPassword));
+        }
+        RefuseCommonPassword(request.NewPassword, nameof(request.NewPassword));
+        user.PasswordHash = PasswordHashUtility.Hash(request.NewPassword);
+        user.SecurityStamp = Guid.NewGuid().ToString("N");
+        await db.SaveChangesAsync(cancellationToken);
+        PasswordChanged(logger, userId);
+    }
+
     public async Task<SessionResponse> DescribeAsync(int userId, CancellationToken cancellationToken)
     {
         var user = await db.Users.AsNoTracking().Where(u => u.Id == userId)
@@ -92,6 +108,9 @@ public sealed partial class AccountService(IronMindDbContext db, AthleteCalendar
 
     [LoggerMessage(LogLevel.Information, "Athlete {UserId} signed in.")]
     private static partial void SignedIn(ILogger logger, int userId);
+
+    [LoggerMessage(LogLevel.Information, "Athlete {UserId} changed the password.")]
+    private static partial void PasswordChanged(ILogger logger, int userId);
 
     [LoggerMessage(LogLevel.Warning, "A wrong password was tried for athlete {UserId}.")]
     private static partial void WrongPasswordTried(ILogger logger, int userId);

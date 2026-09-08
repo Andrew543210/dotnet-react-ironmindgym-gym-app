@@ -41,7 +41,7 @@ public sealed class ApiClient(HttpClient http) : IDisposable
             request.Content = body as HttpContent ?? JsonContent.Create(body, options: Json);
         request.Headers.Add(CsrfProtection.HeaderName, csrf);
         var response = await http.SendAsync(request);
-        if (url.StartsWith("/api/session/", StringComparison.Ordinal))
+        if (url.StartsWith("/api/session/", StringComparison.Ordinal) || url == "/api/profile/password")
             csrf = null;
         return response;
     }

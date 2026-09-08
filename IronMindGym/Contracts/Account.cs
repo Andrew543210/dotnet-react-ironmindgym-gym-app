@@ -27,3 +27,17 @@ public sealed record ProfileSettings : AthleteBasics
     [EnumDataType(typeof(EnergyEquation), ErrorMessage = "Choose an energy equation: none, male or female.")]
     public EnergyEquation EnergyEquation { get; init; } = EnergyEquation.None;
 }
+
+public sealed record ChangePasswordRequest
+{
+    [Required(ErrorMessage = "Enter your current password."), MaxLength(AccountRules.PasswordMaxLength, ErrorMessage = AccountRules.PasswordTooLongMessage)]
+    public string CurrentPassword { get; init; } = string.Empty;
+
+    [Required(ErrorMessage = "Enter a new password.")]
+    [MinLength(AccountRules.PasswordMinLength, ErrorMessage = AccountRules.PasswordTooShortMessage)]
+    [MaxLength(AccountRules.PasswordMaxLength, ErrorMessage = AccountRules.PasswordTooLongMessage)]
+    public string NewPassword { get; init; } = string.Empty;
+
+    [Required(ErrorMessage = "Repeat the password."), Compare(nameof(NewPassword), ErrorMessage = "Passwords must match.")]
+    public string ConfirmPassword { get; init; } = string.Empty;
+}

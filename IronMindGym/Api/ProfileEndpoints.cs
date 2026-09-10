@@ -1,3 +1,4 @@
+using System.Text.Json;
 using IronMindGym.Contracts;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -7,6 +8,8 @@ namespace IronMindGym.Api;
 
 public static class ProfileEndpoints
 {
+    private static readonly JsonSerializerOptions ExportJson = new(JsonSerializerDefaults.Web) { WriteIndented = true };
+
     public static void MapProfile(this IEndpointRouteBuilder api)
     {
         var profile = api.MapGroup("/profile").WithTags("Profile");
@@ -16,6 +19,7 @@ public static class ProfileEndpoints
         profile.MapPut("/password", ChangePassword).RequireRateLimiting(RateLimitPolicies.Authentication);
         profile.MapPut("/weights/{date}", LogWeight);
         profile.MapPut("/language", SaveLanguage);
+        profile.MapGet("/export", Export);
     }
 
     private static Task<ProfileOverview> Overview(CurrentUser me, ProfileService profiles, CancellationToken cancellationToken) =>
@@ -49,4 +53,8 @@ public static class ProfileEndpoints
         await settings.SaveLanguageAsync(me.Id, request.Language!.Value, cancellationToken);
         return TypedResults.NoContent();
     }
+
+    private static async Task<FileContentHttpResult> Export(CurrentUser me, DataExportService exports, CancellationToken cancellationToken) =>
+        TypedResults.File(JsonSerializer.SerializeToUtf8Bytes(await exports.BuildAsync(me.Id, cancellationToken), ExportJson),
+            "application/json", "ironmind-export.json");
 }

@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.Json;
 using IronMindGym.Contracts;
 using IronMindGym.Models;
 
@@ -164,5 +165,43 @@ public class ProfileApiTests
 
         Assert.All(statuses.Take(9), status => Assert.Equal(HttpStatusCode.BadRequest, status));
         Assert.Equal(HttpStatusCode.TooManyRequests, statuses[9]);
+    }
+
+    [Fact]
+    public async Task ExportContainsOnlyTheAthletesOwnRecordsAndNoCredentials()
+    {
+        using var app = new TestApplication();
+        using var owner = app.Api();
+        using var other = app.Api();
+        await owner.RegisterWithSetup();
+        await other.Register("other");
+        var today = ApiClient.Today;
+        await ApiClient.Ok(await owner.Put($"/api/nutrition/days/{ApiClient.Iso(today)}", new { caloriesKcal = 2100, proteinG = 120, fatG = 60, carbsG = 250 }));
+        await ApiClient.Ok(await other.Put($"/api/nutrition/days/{ApiClient.Iso(today)}", new { caloriesKcal = 1500, proteinG = 90, fatG = 50, carbsG = 150 }));
+        await ApiClient.Ok(await owner.Post("/api/goals", new { title = "Squat 120 kg", deadline = today.AddMonths(2) }));
+        var bench = app.ExerciseId("Flat Bench Press");
+        await ApiClient.Ok(await owner.Post("/api/workouts", Journal.Workout((bench, 100, 5))));
+        await ApiClient.Ok(await owner.Put("/api/profile/settings", await Settings(owner) with { TimeZone = "Europe/Kyiv", CalorieTarget = 2400 }));
+
+        var response = await owner.Http.GetAsync("/api/profile/export");
+        await ApiClient.Ok(response);
+        var text = await response.Content.ReadAsStringAsync();
+        var export = JsonDocument.Parse(text).RootElement;
+
+        Assert.Equal("ironmind-export.json", response.Content.Headers.ContentDisposition?.FileName);
+        Assert.True(response.Headers.CacheControl?.NoStore);
+        Assert.Equal("athlete@example.com", export.GetProperty("account").GetProperty("email").GetString());
+        Assert.Equal(2100, Assert.Single(export.GetProperty("nutrition").EnumerateArray()).GetProperty("caloriesKcal").GetDouble());
+        Assert.Equal("Squat 120 kg", Assert.Single(export.GetProperty("goals").EnumerateArray()).GetProperty("title").GetString());
+        var set = Assert.Single(Assert.Single(Assert.Single(export.GetProperty("workouts").EnumerateArray()).GetProperty("exercises").EnumerateArray()).GetProperty("sets").EnumerateArray());
+        Assert.Equal((100, 5, app.Query(db => db.SetTypes.Find(1)!.Name)), (set.GetProperty("weightKg").GetDouble(), set.GetProperty("reps").GetInt32(), set.GetProperty("setType").GetString()));
+        Assert.Equal("Europe/Kyiv", export.GetProperty("account").GetProperty("timeZone").GetString());
+        Assert.Equal(2400, export.GetProperty("nutritionTargets").GetProperty("caloriesKcal").GetInt32());
+        Assert.Equal(3, export.GetProperty("plan").GetProperty("workoutsPerWeek").GetInt32());
+        Assert.Equal(100, export.GetProperty("startingLifts").GetProperty("deadliftKg").GetDouble());
+        Assert.Empty(export.GetProperty("comments").EnumerateArray());
+        Assert.DoesNotContain("other@example.com", text);
+        Assert.DoesNotContain("passwordHash", text, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("securityStamp", text, StringComparison.OrdinalIgnoreCase);
     }
 }

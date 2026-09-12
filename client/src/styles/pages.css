@@ -261,6 +261,23 @@ hr {
     font-size: 0.7rem;
     margin-top: 8px;
 }
+.weight-bars {
+    height: 130px;
+    display: flex;
+    align-items: end;
+    gap: 6px;
+    padding-top: 8px;
+}
+.weight-bar {
+    flex: 1;
+    background: #b1c1b9;
+    border-radius: 4px 4px 0 0;
+    min-width: 4px;
+    position: relative;
+}
+.weight-bar:hover {
+    background: #e0eee6;
+}
 .goal-row {
     display: flex;
     justify-content: space-between;

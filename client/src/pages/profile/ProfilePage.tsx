@@ -5,12 +5,14 @@ import { formatDay, formatFixed, localDay } from '../../format';
 import { useApi, usePageTitle } from '../../hooks';
 import { useI18n } from '../../i18n/i18n';
 import { useAthlete } from '../../session';
+import { WeightForm } from './WeightForm';
+import { WeightHistory } from './WeightHistory';
 
 export function ProfilePage() {
   const { t } = useI18n();
   usePageTitle(t('profile.title'));
   const athlete = useAthlete();
-  const { data, error, loading } = useApi<Profile>('/api/profile');
+  const { data, error, loading, reload } = useApi<Profile>('/api/profile');
   if (!data) return <PageState error={error} loading={loading} title={t('profile.heading')} />;
 
   const kg = (value: number | null) => (value === null ? '—' : t('unit.kg', { value: formatFixed(value, 1) }));
@@ -70,6 +72,10 @@ export function ProfilePage() {
               )}
           </div></div>
         </div>
+      </div>
+      <div className="row g-4">
+        <div className="col-lg-5"><WeightForm onSaved={reload} /></div>
+        <div className="col-lg-7"><WeightHistory entries={data.weightHistory} /></div>
       </div>
     </>
   );

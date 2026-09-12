@@ -1,5 +1,7 @@
+import { Link } from 'react-router';
 import type { Overview } from '../../api/types/dashboard';
 import { StatCard } from '../../components/StatCard';
+import { Glyph } from '../../components/ui';
 import { formatFixed } from '../../format';
 import { useI18n } from '../../i18n/i18n';
 
@@ -21,7 +23,8 @@ export function Summary({ data }: { data: Overview }) {
         <StatCard label={t('dashboard.strength')} value={formatFixed(data.strengthCoefficient, 2)} unit={t('dashboard.timesBodyweight')} note={t('dashboard.strengthNote')} />
       </div>
       <div className="col-6 col-xl-3">
-        <StatCard label={t('dashboard.bodyweight')} value={data.weightKg === null ? '—' : formatFixed(data.weightKg, 1)} unit={t('unit.kgShort')} />
+        <StatCard label={t('dashboard.bodyweight')} value={data.weightKg === null ? '—' : formatFixed(data.weightKg, 1)} unit={t('unit.kgShort')}
+          note={<Link to="/profile">{t('dashboard.weighIn')} <Glyph>↗</Glyph></Link>} />
       </div>
       <div className="col-6 col-xl-3">
         <StatCard label={t('dashboard.sessions')} value={data.totalWorkouts} note={t('dashboard.sessionsNote')} />

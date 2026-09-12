@@ -24,6 +24,7 @@ export function Sidebar() {
       </nav>
       <div className="sidebar-bottom">
         <p>{t('nav.motto1')}<br /><strong>{t('nav.motto2')}</strong></p>
+        <SidebarLink to="/profile" mark="↗" label={t('nav.profile')} />
       </div>
     </aside>
   );

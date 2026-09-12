@@ -110,6 +110,9 @@
         font-weight: 750;
         letter-spacing: 0.07em;
     }
+    .profile-link {
+        display: none;
+    }
     .card-body {
         padding: 20px;
     }

@@ -26,4 +26,5 @@ export const quickSections: (Section & { icon: string })[] = [
 
 export const otherSections: Section[] = [
   ...sections.filter((section) => !quickSections.some((quick) => quick.to === section.to)),
+  { to: '/profile', label: 'nav.profile' },
 ];

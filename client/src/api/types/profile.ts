@@ -16,6 +16,31 @@ export interface Profile {
   achievements: EarnedAward[];
 }
 
+export type EnergyEquation = 'None' | 'Male' | 'Female';
+
+export interface ProfileSettings {
+  username: string;
+  age: number;
+  timeZone: string | null;
+  weightKg: number;
+  heightCm: number;
+  benchPressKg: number;
+  squatKg: number;
+  deadliftKg: number;
+  workoutsPerWeek: number;
+  splitTypeId: number;
+  energyEquation: EnergyEquation;
+  calorieTarget: number | null;
+  proteinTarget: number | null;
+  fatTarget: number | null;
+  carbsTarget: number | null;
+}
+
+export interface SettingsPage {
+  settings: ProfileSettings;
+  splitTypes: NamedOption[];
+}
+
 export interface SetupForm {
   splitTypes: NamedOption[];
   alreadyCompleted: boolean;

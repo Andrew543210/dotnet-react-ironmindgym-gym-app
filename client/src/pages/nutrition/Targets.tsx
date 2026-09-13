@@ -1,4 +1,6 @@
+import { Link } from 'react-router';
 import type { NutritionAdvice, Target } from '../../api/types/nutrition';
+import { Glyph } from '../../components/ui';
 import { formatFixed, formatNumber } from '../../format';
 import { useI18n, type PlainKey, type Translate } from '../../i18n/i18n';
 import { macros } from './macros';
@@ -43,6 +45,7 @@ export function Targets({ advice }: { advice: NutritionAdvice }) {
     <div className="card mt-4"><div className="card-body">
       <div className="section-heading mt-0">
         <h2 className="h5">{t('nutrition.targets')}</h2>
+        <Link className="small text-muted" to="/profile/settings">{t('nutrition.editTargets')} <Glyph>↗</Glyph></Link>
       </div>
       <p className="small mb-3">{t('nutrition.priority')}</p>
       <div className="row g-2">

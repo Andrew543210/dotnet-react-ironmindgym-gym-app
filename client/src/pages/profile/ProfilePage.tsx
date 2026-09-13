@@ -37,6 +37,7 @@ export function ProfilePage() {
           <p className="eyebrow">{t('profile.eyebrow')}</p>
           <h1 className="h2 mb-0">{t('profile.heading')}</h1>
         </div>
+        <Link to="/profile/settings" className="btn btn-primary">{t('profile.edit')}</Link>
       </div>
       <div className="row g-3 mb-4">
         <div className="col-md-6">

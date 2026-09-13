@@ -9,7 +9,7 @@ function lazyRoutes(list: RouteObject[]): RouteObject[] {
 describe('routes', () => {
   it('loads a page component for every section', async () => {
     const sections = lazyRoutes(routes);
-    expect(sections).toHaveLength(19);
+    expect(sections).toHaveLength(20);
     for (const route of sections) {
       const loaded = await (route.lazy as () => Promise<RouteObject>)();
       expect(typeof loaded.Component, route.path).toBe('function');

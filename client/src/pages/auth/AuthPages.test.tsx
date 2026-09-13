@@ -11,10 +11,10 @@ describe('login', () => {
       'POST /api/session/login': () => new Response(JSON.stringify({ title: 'Invalid email or password.' }),
         { status: 400, headers: { 'Content-Type': 'application/problem+json' } }),
     });
-    renderPage('/login', <LoginPage />, undefined, sessionContext(null, { endedBy: 'expired' }));
+    renderPage('/login', <LoginPage />, undefined, sessionContext(null, { endedBy: 'passwordChanged' }));
     const user = userEvent.setup();
 
-    expect(screen.getByRole('status')).toHaveTextContent('Your session has ended. Sign in again.');
+    expect(screen.getByRole('status')).toHaveTextContent('Password changed. Sign in with your new password.');
     await user.type(screen.getByLabelText('Email'), 'athlete@example.com');
     await user.type(screen.getByLabelText('Password'), 'wrong-password');
     await user.click(screen.getByLabelText('Remember me'));

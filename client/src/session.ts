@@ -2,7 +2,7 @@ import { createContext, useContext, useSyncExternalStore } from 'react';
 import type { Session } from './api/types/session';
 import { localDay } from './format';
 
-export type SessionEnd = 'expired' | 'signedOut';
+export type SessionEnd = 'expired' | 'signedOut' | 'passwordChanged';
 
 export interface SessionState {
   loaded: boolean;
@@ -12,6 +12,7 @@ export interface SessionState {
 
 export interface SessionContextValue extends SessionState {
   signedIn: (session: Session) => void;
+  signedOut: (reason: SessionEnd) => void;
   signOut: () => Promise<void>;
   refresh: () => Promise<void>;
 }

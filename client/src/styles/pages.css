@@ -293,6 +293,9 @@ hr {
     text-decoration: line-through;
     color: #7c8c94;
 }
+.narrow-card {
+    max-width: 560px;
+}
 .session-row {
     display: flex;
     align-items: center;

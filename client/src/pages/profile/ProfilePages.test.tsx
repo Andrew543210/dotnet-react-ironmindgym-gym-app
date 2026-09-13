@@ -2,6 +2,7 @@ import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { mockApi, renderPage, sessionContext } from '../../test/harness';
+import { ChangePasswordPage } from './ChangePasswordPage';
 import { ProfilePage } from './ProfilePage';
 import { ProfileSettingsPage } from './ProfileSettingsPage';
 
@@ -86,5 +87,32 @@ describe('profile settings', () => {
     await user.click(screen.getByRole('button', { name: 'Save changes' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('This username is already taken.');
+  });
+});
+
+describe('password', () => {
+  it('checks the confirmation, then ends the session and asks to sign in again', async () => {
+    const signedOut = vi.fn();
+    const calls = mockApi({ 'PUT /api/profile/password': null });
+    renderPage('/profile/password', <ChangePasswordPage />, undefined, sessionContext(undefined, { signedOut }));
+    const user = userEvent.setup();
+
+    await user.type(screen.getByLabelText('Current password'), 'TrainingPassword123!');
+    await user.type(screen.getByLabelText('New password'), 'NewTrainingPassword123!');
+    await user.type(screen.getByLabelText('Confirm password'), 'Different123!!');
+    await user.click(screen.getByRole('button', { name: 'Update password' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Passwords must match.');
+    expect(calls).toHaveLength(0);
+
+    const confirm = screen.getByLabelText('Confirm password');
+    await user.clear(confirm);
+    await user.type(confirm, 'NewTrainingPassword123!');
+    await user.click(screen.getByRole('button', { name: 'Update password' }));
+
+    await vi.waitFor(() => expect(signedOut).toHaveBeenCalledWith('passwordChanged'));
+    expect(calls).toEqual([expect.objectContaining({ method: 'PUT', body: {
+      currentPassword: 'TrainingPassword123!', newPassword: 'NewTrainingPassword123!', confirmPassword: 'NewTrainingPassword123!',
+    } })]);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });

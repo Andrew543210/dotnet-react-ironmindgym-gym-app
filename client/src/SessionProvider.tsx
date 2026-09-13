@@ -50,6 +50,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         adoptLanguage(session);
         setState({ loaded: true, session, endedBy: null });
       },
+      signedOut,
       async signOut() {
         try {
           await api.post('/api/session/logout');

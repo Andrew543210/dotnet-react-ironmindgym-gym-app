@@ -430,6 +430,7 @@ export const en = {
   'profile.heading': 'My profile',
   'profile.edit': 'Edit profile',
   'profile.changePassword': 'Change password',
+  'profile.export': 'Export my data',
   'profile.age': 'Age',
   'profile.rank': 'Rank',
   'profile.strength': 'Strength coefficient',

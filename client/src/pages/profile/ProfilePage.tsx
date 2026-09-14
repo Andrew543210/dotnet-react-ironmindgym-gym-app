@@ -41,6 +41,7 @@ export function ProfilePage() {
       </div>
       <div className="d-flex flex-wrap gap-2 mb-4">
         <Link className="btn btn-outline-secondary btn-sm" to="/profile/password">{t('profile.changePassword')}</Link>
+        <a className="btn btn-outline-secondary btn-sm" href="/api/profile/export" download>{t('profile.export')} <Glyph>↓</Glyph></a>
       </div>
       <div className="row g-3 mb-4">
         <div className="col-md-6">

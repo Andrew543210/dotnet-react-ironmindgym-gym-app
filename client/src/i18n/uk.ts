@@ -439,6 +439,7 @@ export const uk: Translation = {
   'profile.heading': 'Мій профіль',
   'profile.edit': 'Редагувати профіль',
   'profile.changePassword': 'Змінити пароль',
+  'profile.export': 'Експортувати мої дані',
   'profile.age': 'Вік',
   'profile.rank': 'Ранг',
   'profile.strength': 'Коефіцієнт сили',

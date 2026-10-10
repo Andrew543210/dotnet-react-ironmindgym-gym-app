@@ -1,9 +1,11 @@
 using System.Globalization;
+using System.Net;
 using IronMindGym.Api;
 using IronMindGym.Data;
 using IronMindGym.Hosting;
 using IronMindGym.Seed;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Localization;
 
 if (args is [HealthProbe.Argument])
@@ -14,6 +16,16 @@ var builder = WebApplication.CreateBuilder(args);
 var keyDirectory = builder.Configuration["DataProtection:KeyDirectory"];
 if (!string.IsNullOrWhiteSpace(keyDirectory))
     builder.Services.AddDataProtection().PersistKeysToFileSystem(Directory.CreateDirectory(keyDirectory));
+var proxySetting = builder.Configuration["ReverseProxy:KnownProxy"];
+IPAddress? knownProxy = null;
+if (!string.IsNullOrWhiteSpace(proxySetting) && !IPAddress.TryParse(proxySetting, out knownProxy))
+    throw new InvalidOperationException("ReverseProxy:KnownProxy must be the IP address of the proxy.");
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    if (knownProxy is not null)
+        options.KnownProxies.Add(knownProxy);
+});
 builder.Services.AddIronMindServices(builder.Configuration);
 builder.Services.AddSessionSecurity(builder.Environment);
 
@@ -27,6 +39,7 @@ await using (var scope = app.Services.CreateAsyncScope())
     await DataSeeder.SeedAsync(db, demoData, app.Services.GetRequiredService<TimeProvider>(), app.Lifetime.ApplicationStopping);
 }
 
+app.UseForwardedHeaders();
 app.UseSecurityHeaders();
 // Before the exception handler, which words a refusal in the language of the request.
 app.UseRequestLocalization(new RequestLocalizationOptions

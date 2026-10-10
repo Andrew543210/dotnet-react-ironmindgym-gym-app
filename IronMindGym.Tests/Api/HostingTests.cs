@@ -75,6 +75,17 @@ public sealed class HostingTests : IDisposable
         Assert.Contains("frame-ancestors 'none'", Assert.Single(response.Headers.GetValues("Content-Security-Policy")), StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void AProxyAddressThatCannotBeReadStopsTheStart()
+    {
+        using var app = new TestApplication();
+        using var misconfigured = app.WithWebHostBuilder(builder => builder.UseSetting("ReverseProxy:KnownProxy", "proxy.internal"));
+
+        var refusal = Assert.Throws<InvalidOperationException>(() => misconfigured.CreateClient());
+
+        Assert.Contains("ReverseProxy:KnownProxy", refusal.Message, StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData(null, null)]
     [InlineData("*", null)]

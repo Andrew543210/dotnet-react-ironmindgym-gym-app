@@ -21,6 +21,7 @@ public class IronMindDbContext(DbContextOptions<IronMindDbContext> options) : Db
     public DbSet<WorkoutSession> WorkoutSessions => Set<WorkoutSession>();
     public DbSet<PerformedExercise> PerformedExercises => Set<PerformedExercise>();
     public DbSet<WorkoutSet> Sets => Set<WorkoutSet>();
+    public DbSet<WorkoutDraft> WorkoutDrafts => Set<WorkoutDraft>();
     public DbSet<PersonalRecord> PersonalRecords => Set<PersonalRecord>();
     public DbSet<ExerciseProgress> ExerciseProgress => Set<ExerciseProgress>();
     public DbSet<DailyNutrition> DailyNutritions => Set<DailyNutrition>();
@@ -130,6 +131,12 @@ public class IronMindDbContext(DbContextOptions<IronMindDbContext> options) : Db
             performed.HasOne(p => p.Exercise).WithMany().OnDelete(DeleteBehavior.Restrict);
         });
         modelBuilder.Entity<WorkoutSet>().HasOne(s => s.SetType).WithMany().OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<WorkoutDraft>(draft =>
+        {
+            draft.HasKey(d => d.UserId);
+            draft.Property(d => d.Content).HasColumnType("jsonb");
+            draft.HasOne(d => d.User).WithOne().HasForeignKey<WorkoutDraft>(d => d.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
         modelBuilder.Entity<PersonalRecord>(record =>
         {
             record.HasIndex(r => new { r.UserId, r.ExerciseId }).IsUnique();

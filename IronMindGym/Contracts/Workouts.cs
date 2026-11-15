@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json;
 using IronMindGym.Models;
 
 namespace IronMindGym.Contracts;
@@ -58,6 +59,12 @@ public sealed record WorkoutComment
     public string Text { get; init; } = string.Empty;
     public DateTime CreatedAt { get; init; }
 }
+
+public sealed record WorkoutDraftRequest(
+    [Required(ErrorMessage = "The draft has no id.")] Guid? DraftId,
+    [Required(ErrorMessage = "Send the unfinished workout as a JSON object.")] JsonElement? Content);
+
+public sealed record WorkoutDraftResponse(Guid DraftId, JsonElement Content, DateTime UpdatedAt);
 
 public sealed record WorkoutHistoryResponse(List<WorkoutSessionListItem> Sessions, int Page, bool HasOlderSessions);
 

@@ -14,6 +14,7 @@ public static class Endpoints
         api.MapSetup();
         api.MapDashboard();
         api.MapWorkouts();
+        api.MapWorkoutDraft();
         api.MapExercises();
         api.MapProgress();
         api.MapStatistics();

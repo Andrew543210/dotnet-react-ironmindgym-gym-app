@@ -59,6 +59,7 @@ public static class ServiceSetup
         services.AddScoped<AchievementService>();
         services.AddScoped<AccountService>();
         services.AddScoped<SetupService>();
+        services.AddScoped<WorkoutDraftService>();
         services.AddScoped<ExerciseCatalog>();
     }
 

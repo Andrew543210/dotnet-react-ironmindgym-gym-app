@@ -1,3 +1,5 @@
+using IronMindGym.Contracts;
+
 namespace IronMindGym.Tests.Api;
 
 // PostgreSQL text cannot hold the NUL character, which JSON and a query string can carry.
@@ -19,5 +21,19 @@ public class UnstorableTextTests
         foreach (var response in new[] { goal, search, login })
             Assert.Equal([Message], await ApiClient.Errors(response));
         Assert.Equal(0, app.Query(db => db.UserGoals.Count()));
+    }
+
+    [Fact]
+    public async Task AnUnfinishedWorkoutKeepsATypedEscapeSequence()
+    {
+        using var app = new TestApplication();
+        using var api = app.Api();
+        await api.Register();
+        const string note = @"the escape \u0000 as text";
+
+        await ApiClient.Ok(await api.Put("/api/workouts/draft", new { draftId = Guid.NewGuid(), content = new { note } }));
+
+        var saved = await api.Get<WorkoutDraftResponse>("/api/workouts/draft");
+        Assert.Equal(note, saved.Content.GetProperty("note").GetString());
     }
 }

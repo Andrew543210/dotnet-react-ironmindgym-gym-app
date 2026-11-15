@@ -62,11 +62,12 @@ public sealed class WorkoutLoggingService(IronMindDbContext db, TimeProvider clo
         await using var transaction = await WriteLock.BeginForAthleteAsync(db, userId, cancellationToken);
         if (workout.DraftId is { } draftId)
         {
-            // A retried save returns the workout it already made.
+            // A retried save returns the workout it already made; otherwise the draft is replaced by the workout.
             var savedId = await db.WorkoutSessions.Where(s => s.UserId == userId && s.DraftId == draftId)
                 .Select(s => (int?)s.Id).FirstOrDefaultAsync(cancellationToken);
             if (savedId.HasValue)
                 return savedId.Value;
+            await db.WorkoutDrafts.Where(d => d.UserId == userId && d.DraftId == draftId).ExecuteDeleteAsync(cancellationToken);
         }
         var session = NewSession(userId, workout, sets);
         db.WorkoutSessions.Add(session);

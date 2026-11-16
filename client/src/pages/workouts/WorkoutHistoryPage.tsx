@@ -7,8 +7,9 @@ import { localDateTime } from '../../format';
 import { useApi, usePageTitle } from '../../hooks';
 import { useI18n } from '../../i18n/i18n';
 import { useAthlete } from '../../session';
-import { validSets } from './draft';
+import { newerDraft, validSets } from './draft';
 import { draftStore } from './draftStore';
+import { SERVER_DRAFT_ROUTE, type ServerDraft } from './serverDraft';
 
 const pageAddress = (page: number) => (page === 1 ? '/workouts' : `/workouts?page=${page}`);
 
@@ -22,7 +23,8 @@ export function WorkoutHistoryPage() {
   // While the next page loads, the previous one stays on screen and the pager belongs to it.
   const shownPage = data?.page ?? page;
   const [localDraft] = useState(() => draftStore(athlete.id).read());
-  const unsavedSets = validSets(localDraft?.sets).length;
+  const { data: serverDraft } = useApi<ServerDraft | undefined>(SERVER_DRAFT_ROUTE);
+  const unsavedSets = validSets(newerDraft(localDraft, serverDraft?.content ?? null)?.sets).length;
 
   return (
     <>

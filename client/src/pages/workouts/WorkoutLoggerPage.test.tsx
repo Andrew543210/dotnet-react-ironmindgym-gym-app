@@ -34,6 +34,8 @@ const ukrainianOptions: LoggerOptions = {
 };
 
 const posted: unknown[] = [];
+const requests: { method: string; url: string }[] = [];
+let serverDraft: unknown;
 let workoutPost: Promise<Response> | undefined;
 let loggerOptions: LoggerOptions = options;
 
@@ -71,9 +73,14 @@ function renderLogger() {
 
 beforeEach(() => {
   posted.length = 0;
+  requests.length = 0;
+  serverDraft = undefined;
   workoutPost = undefined;
   loggerOptions = options;
   vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+    requests.push({ method: init?.method ?? 'GET', url });
+    if (url === '/api/workouts/draft' && (init?.method ?? 'GET') === 'GET') return serverDraft ? respond(200, serverDraft) : respond(204);
+    if (url.startsWith('/api/workouts/draft')) return respond(204);
     if (url === '/api/workouts/logger') {
       const ukrainian = (init?.headers as Record<string, string> | undefined)?.['Accept-Language'] === 'uk';
       return respond(200, ukrainian ? ukrainianOptions : loggerOptions);
@@ -207,6 +214,24 @@ describe('workout logger', () => {
     act(() => refused.release());
     await waitFor(() => expect(screen.getByRole('button', { name: 'Log completed set' })).toBeEnabled());
     expect(storedSets()).toHaveLength(1);
+  });
+
+  it('continues a workout started on another device and removes it there when discarded', async () => {
+    serverDraft = {
+      draftId: DRAFT_ID,
+      updatedAt: '2026-11-20T10:00:00Z',
+      content: { draftId: DRAFT_ID, sets: [loggedSet, loggedSet], timerEnd: 0, startedAt: Date.now() - 600_000, savedAt: Date.now() - 60_000, autoDuration: true, settings: {} },
+    };
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const user = userEvent.setup();
+    renderLogger();
+
+    expect(await screen.findByText('Unsaved workout restored · 2 sets')).toBeInTheDocument();
+    await waitFor(() => expect(storedDraft().draftId).toBe(DRAFT_ID));
+    await user.click(screen.getByRole('button', { name: 'Discard workout' }));
+
+    await waitFor(() => expect(requests).toContainEqual({ method: 'DELETE', url: `/api/workouts/draft?draftId=${DRAFT_ID}` }));
+    expect(screen.getByText('0 sets logged')).toBeInTheDocument();
   });
 
   it('works in Ukrainian, finds an exercise by its English name and follows a change of language', async () => {

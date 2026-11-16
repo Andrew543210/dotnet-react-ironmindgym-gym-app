@@ -1,0 +1,68 @@
+import { api } from '../../api/client';
+import type { StoredDraft, StoredValue } from './draft';
+
+export const SERVER_DRAFT_ROUTE = '/api/workouts/draft';
+const DELAY_MS = 1500;
+
+export interface ServerDraft {
+  draftId: string;
+  content: StoredValue;
+  updatedAt: string;
+}
+
+// Read once as the logger opens, not through useApi: a change of language reloads what useApi holds.
+export async function readServerDraft(): Promise<StoredValue | null> {
+  const draft = await api.get<ServerDraft | undefined>(SERVER_DRAFT_ROUTE);
+  return draft?.content ?? null;
+}
+
+export interface ServerDraftSync {
+  push(draft: StoredDraft): void;
+  flush(): void;
+  cancel(): void;
+  discard(draftId: string): void;
+  stop(): void;
+}
+
+// Sends the newest draft once changes pause for 1.5 s; a failure waits for the next change, as the browser keeps
+// its copy. An empty draft goes out only once the server knows its id, so it never replaces a workout started
+// on another device.
+export function serverDraftSync(serverDraftId?: string): ServerDraftSync {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let pending: StoredDraft | null = null;
+  let stopped = false;
+  const known = new Set<string>(serverDraftId ? [serverDraftId] : []);
+
+  function cancel() {
+    clearTimeout(timer);
+    pending = null;
+  }
+
+  function flush() {
+    const draft = pending;
+    cancel();
+    if (!draft || stopped) return;
+    known.add(draft.draftId);
+    api.put(SERVER_DRAFT_ROUTE, { draftId: draft.draftId, content: draft }).catch(() => undefined);
+  }
+
+  return {
+    push(draft) {
+      if (stopped || (draft.sets.length === 0 && !known.has(draft.draftId))) return;
+      pending = draft;
+      clearTimeout(timer);
+      timer = setTimeout(flush, DELAY_MS);
+    },
+    flush,
+    cancel,
+    discard(draftId) {
+      cancel();
+      known.delete(draftId);
+      api.delete(`${SERVER_DRAFT_ROUTE}?draftId=${encodeURIComponent(draftId)}`).catch(() => undefined);
+    },
+    stop() {
+      stopped = true;
+      cancel();
+    },
+  };
+}

@@ -15,6 +15,7 @@ describe('workout history', () => {
     const session = (id: number) => ({ id, name: `Session ${id}`, sessionDate: '2026-11-19T17:00:00Z', durationMinutes: 45 });
     const pageTwo = held({ sessions: [session(2)], page: 2, hasOlderSessions: false });
     mockApi({
+      'GET /api/workouts/draft': null,
       'GET /api/workouts?page=1': { sessions: [session(1)], page: 1, hasOlderSessions: true },
       'GET /api/workouts?page=2': pageTwo.reply,
     });
@@ -35,7 +36,7 @@ describe('workout history', () => {
   });
 
   it('says when there are no workouts', async () => {
-    mockApi({ 'GET /api/workouts?page=1': { sessions: [], page: 1, hasOlderSessions: false } });
+    mockApi({ 'GET /api/workouts/draft': null, 'GET /api/workouts?page=1': { sessions: [], page: 1, hasOlderSessions: false } });
     renderPage('/workouts', <WorkoutHistoryPage />);
 
     expect(await screen.findByText('No workouts yet. Start a workout to log your first sets.')).toBeInTheDocument();

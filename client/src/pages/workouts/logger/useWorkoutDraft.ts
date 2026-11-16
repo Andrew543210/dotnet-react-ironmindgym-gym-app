@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { LoggerOptions } from '../../../api/types/workouts';
 import type { Text } from '../../../i18n/i18n';
-import { applyStored, freshDraft, restoreDraft, type DraftSettings, type StoredDraft } from '../draft';
+import { applyStored, freshDraft, isDraftId, newerDraft, restoreDraft, type DraftSettings, type StoredDraft, type StoredValue } from '../draft';
 import { draftStore } from '../draftStore';
+import { serverDraftSync } from '../serverDraft';
 
 const draftSaved: Text = { key: 'logger.draftSaved' };
 
@@ -37,26 +38,36 @@ function emptied(draft: StoredDraft): StoredDraft {
 interface WorkoutDraftOptions {
   options: LoggerOptions;
   userId: number;
+  serverCopy: StoredValue | null;
+  // False when the server could not be asked, so the device copy is not sent over a draft the server may have.
+  syncWithServer: boolean;
   onReplaced: () => void;
 }
 
-// Restored from this device, saved on it after every change, followed across tabs and guarded against closing the page.
-export function useWorkoutDraft({ options, userId, onReplaced }: WorkoutDraftOptions) {
+// Restored from this device or the server, saved on the device after every change, sent to the server,
+// followed across tabs and guarded against closing the page.
+export function useWorkoutDraft({ options, userId, serverCopy, syncWithServer, onReplaced }: WorkoutDraftOptions) {
   const store = useMemo(() => draftStore(userId), [userId]);
   const defaults = useMemo<DraftSettings>(() => {
     const splitTypeId = String(options.activeSplitTypeId ?? options.splitTypes[0]?.id ?? '');
     return { splitTypeId, splitDayId: dayIds(options, splitTypeId)[0], durationMinutes: '60', reviewRating: '4', reviewComment: '' };
   }, [options]);
 
-  const [draft, setDraft] = useState(() => withValidSplit(restoreDraft(store.read(), defaults), options));
+  const [draft, setDraft] = useState(() => withValidSplit(restoreDraft(newerDraft(store.read(), serverCopy), defaults), options));
   const [status, setStatus] = useState<Text>(() => (draft.sets.length
     ? { key: 'logger.restored', params: { count: draft.sets.length } }
     : draftSaved));
   const [canStore] = useState(storageWorks);
 
   const saved = useRef(false);
+  const latest = useRef(draft);
   const changedElsewhere = useRef(false);
   const replaced = useRef(onReplaced);
+  const [sync] = useState(() => serverDraftSync(isDraftId(serverCopy?.draftId) ? serverCopy.draftId : undefined));
+
+  useEffect(() => {
+    latest.current = draft;
+  }, [draft]);
 
   function update(next: StoredDraft, message = draftSaved) {
     setDraft({ ...next, savedAt: Date.now() });
@@ -70,7 +81,10 @@ export function useWorkoutDraft({ options, userId, onReplaced }: WorkoutDraftOpt
       return;
     }
     store.write(draft);
-  }, [draft, store]);
+    if (syncWithServer) sync.push(draft);
+  }, [draft, store, sync, syncWithServer]);
+
+  useEffect(() => () => sync.flush(), [sync]);
 
   useEffect(() => {
     replaced.current = onReplaced;
@@ -100,13 +114,23 @@ export function useWorkoutDraft({ options, userId, onReplaced }: WorkoutDraftOpt
 
   function discard() {
     store.clear();
+    sync.discard(draft.draftId);
     update(emptied(draft), { key: 'logger.newWorkout' });
   }
 
-  // A failure keeps the draft.
+  // While the workout is on its way the draft is not synced, and a failure keeps it.
   async function submit<T>(send: () => Promise<T>): Promise<T> {
-    const result = await send();
+    sync.cancel();
+    let result: T;
+    try {
+      result = await send();
+    } catch (failure) {
+      // Another tab may have changed the workout meanwhile; the server gets the newest copy.
+      if (syncWithServer) sync.push(latest.current);
+      throw failure;
+    }
     saved.current = true;
+    sync.stop();
     store.clear();
     return result;
   }

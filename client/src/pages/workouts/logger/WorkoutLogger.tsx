@@ -11,7 +11,7 @@ import { ErrorAlert } from '../../../components/ui';
 import { flash } from '../../../flash';
 import { useAction } from '../../../hooks';
 import { useI18n, type Text } from '../../../i18n/i18n';
-import { MAX_SETS, elapsedMinutes, finishError } from '../draft';
+import { MAX_SETS, elapsedMinutes, finishError, type StoredValue } from '../draft';
 import { RestTimer, SessionClock } from './Clocks';
 import { ExerciseSearch } from './ExerciseSearch';
 import { SessionSets } from './SessionSets';
@@ -23,16 +23,18 @@ import { useWorkoutDraft } from './useWorkoutDraft';
 interface WorkoutLoggerProps {
   options: LoggerOptions;
   userId: number;
+  serverCopy: StoredValue | null;
+  syncWithServer: boolean;
 }
 
-export function WorkoutLogger({ options, userId }: WorkoutLoggerProps) {
+export function WorkoutLogger({ options, userId, serverCopy, syncWithServer }: WorkoutLoggerProps) {
   const navigate = useNavigate();
   const { t, show } = useI18n();
   const catalog = options.exercises;
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [error, setError] = useState<Text | null>(null);
   const { draft, status, canStore, update, discard, submit } = useWorkoutDraft({
-    options, userId,
+    options, userId, serverCopy, syncWithServer,
     onReplaced: () => {
       setEditingIndex(null);
       setError(null);

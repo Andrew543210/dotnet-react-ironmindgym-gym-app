@@ -5,7 +5,7 @@ import { benchPress, draftSettings, loggedSet } from '../../test/fixtures';
 import { translate as t } from '../../test/harness';
 import {
   EMPTY_DRAFT_LIFETIME_MS, applyStored, elapsedMinutes, finishError, freshDraft, isDraftId, newDraftId,
-  restoreDraft, validSets, type DraftSet
+  newerDraft, restoreDraft, validSets, type DraftSet
 } from './draft';
 import { draftStore } from './draftStore';
 import { readSet, setCells, startingFields } from './logger/setFields';
@@ -140,5 +140,28 @@ describe('showing and finishing', () => {
     expect(english(finishError({ ...draft, sets: [] }, 45, false))).toBe('Add a set before finishing your workout.');
     expect(english(finishError(draft, 0, false))).toBe('Enter a workout duration of 1–600 minutes in Session settings.');
     expect(finishError(draft, 45, false)).toBeNull();
+  });
+});
+
+describe('choosing between this device and the server', () => {
+  const local = { ...freshDraft(draftSettings, 1000), savedAt: 2000 };
+
+  it('prefers a copy with sets', () => {
+    const server = { ...freshDraft(draftSettings, 1000), savedAt: 1500, sets: [set()] };
+    expect(newerDraft(local, server)).toBe(server);
+    expect(newerDraft({ ...local, sets: [set()] }, { ...server, sets: [], savedAt: 9000 })?.sets).toHaveLength(1);
+  });
+
+  it('takes the later change and keeps this device on a tie', () => {
+    const withSets = { ...local, sets: [set()] };
+    const later = { ...withSets, draftId: newDraftId(), savedAt: 3000 };
+    expect(newerDraft(withSets, later)).toBe(later);
+    expect(newerDraft(withSets, { ...later, savedAt: 2000 })).toBe(withSets);
+  });
+
+  it('uses whichever copy exists', () => {
+    expect(newerDraft(null, local)).toBe(local);
+    expect(newerDraft(local, null)).toBe(local);
+    expect(newerDraft(null, null)).toBeNull();
   });
 });

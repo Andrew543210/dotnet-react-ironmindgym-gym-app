@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { prefetchCsrfToken } from '../../../api/client';
 import type { LoggerOptions } from '../../../api/types/workouts';
 import type { Text } from '../../../i18n/i18n';
 import { applyStored, freshDraft, isDraftId, newerDraft, restoreDraft, type DraftSettings, type StoredDraft, type StoredValue } from '../draft';
@@ -84,7 +85,23 @@ export function useWorkoutDraft({ options, userId, serverCopy, syncWithServer, o
     if (syncWithServer) sync.push(draft);
   }, [draft, store, sync, syncWithServer]);
 
-  useEffect(() => () => sync.flush(), [sync]);
+  useEffect(() => {
+    if (syncWithServer) void prefetchCsrfToken();
+  }, [syncWithServer]);
+
+  useEffect(() => {
+    const leave = () => sync.flush(true);
+    const onHidden = () => {
+      if (document.hidden) leave();
+    };
+    document.addEventListener('visibilitychange', onHidden);
+    window.addEventListener('pagehide', leave);
+    return () => {
+      document.removeEventListener('visibilitychange', onHidden);
+      window.removeEventListener('pagehide', leave);
+      sync.flush();
+    };
+  }, [sync]);
 
   useEffect(() => {
     replaced.current = onReplaced;

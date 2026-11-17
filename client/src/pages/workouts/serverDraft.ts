@@ -18,7 +18,8 @@ export async function readServerDraft(): Promise<StoredValue | null> {
 
 export interface ServerDraftSync {
   push(draft: StoredDraft): void;
-  flush(): void;
+  // `leaving` lets the browser finish the request after the tab closes.
+  flush(leaving?: boolean): void;
   cancel(): void;
   discard(draftId: string): void;
   stop(): void;
@@ -26,7 +27,7 @@ export interface ServerDraftSync {
 
 // Sends the newest draft once changes pause for 1.5 s; a failure waits for the next change, as the browser keeps
 // its copy. An empty draft goes out only once the server knows its id, so it never replaces a workout started
-// on another device.
+// on another device. A change still waiting when the tab hides goes out with keepalive.
 export function serverDraftSync(serverDraftId?: string): ServerDraftSync {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let pending: StoredDraft | null = null;
@@ -38,12 +39,12 @@ export function serverDraftSync(serverDraftId?: string): ServerDraftSync {
     pending = null;
   }
 
-  function flush() {
+  function flush(leaving = false) {
     const draft = pending;
     cancel();
     if (!draft || stopped) return;
     known.add(draft.draftId);
-    api.put(SERVER_DRAFT_ROUTE, { draftId: draft.draftId, content: draft }).catch(() => undefined);
+    api.put(SERVER_DRAFT_ROUTE, { draftId: draft.draftId, content: draft }, { keepalive: leaving }).catch(() => undefined);
   }
 
   return {

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { setLanguage } from '../i18n/language';
 import { uk } from '../i18n/uk';
-import { ApiError, CSRF_PROBLEM, FormError, api, errorMessages } from './client';
+import { ApiError, CSRF_PROBLEM, FormError, api, errorMessages, prefetchCsrfToken } from './client';
 
 function json(status: number, body: unknown, contentType = 'application/json') {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': contentType } });
@@ -50,6 +50,30 @@ describe('api', () => {
     controller.abort();
 
     await expect(api.get('/api/dashboard', { signal: controller.signal })).rejects.toBe(aborted);
+  });
+
+  it('asks the browser to finish a small request after the tab closes, and sends a large one the ordinary way', async () => {
+    const fetchMock = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>(async (url) =>
+      (url === '/api/session/csrf' ? json(200, { token: 't' }) : new Response(null, { status: 204 })));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await api.put('/api/workouts/draft', { note: 'short' }, { keepalive: true });
+    await api.put('/api/workouts/draft', { note: 'я'.repeat(40_000) }, { keepalive: true });
+
+    const sent = fetchMock.mock.calls.slice(1).map(([, init]) => init?.keepalive);
+    expect(sent).toEqual([true, false]);
+  });
+
+  it('can fetch the token ahead, so a change sent as the tab closes goes out at once', async () => {
+    const fetchMock = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>(async (url) =>
+      (url === '/api/session/csrf' ? json(200, { token: 't' }) : new Response(null, { status: 204 })));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await prefetchCsrfToken();
+    await prefetchCsrfToken();
+    await api.put('/api/workouts/draft', { note: 'short' }, { keepalive: true });
+
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual(['/api/session/csrf', '/api/workouts/draft']);
   });
 
   it('words its own messages when they are shown, so they follow a change of language', async () => {

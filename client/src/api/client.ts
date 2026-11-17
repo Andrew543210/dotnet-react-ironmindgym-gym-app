@@ -34,6 +34,7 @@ type Method = 'GET' | 'POST' | 'PUT' | 'DELETE';
 
 export interface RequestOptions {
   signal?: AbortSignal;
+  keepalive?: boolean;
 }
 
 export const CSRF_PROBLEM = 'urn:ironmind:problem:csrf-token';
@@ -44,6 +45,9 @@ interface ProblemDetails {
   errors?: Record<string, string[]>;
 }
 
+// Browsers refuse a keepalive request with a larger body instead of sending it the ordinary way.
+const KEEPALIVE_LIMIT_BYTES = 64 * 1024;
+
 let csrfToken: string | null = null;
 let onSessionEnded: (() => void) | null = null;
 
@@ -53,6 +57,16 @@ export function whenSessionEnds(handler: () => void) {
 
 export function forgetCsrfToken() {
   csrfToken = null;
+}
+
+// A keepalive request cannot wait for the token: as the tab closes, the browser cancels the request that would fetch it.
+export async function prefetchCsrfToken(): Promise<void> {
+  if (csrfToken) return;
+  try {
+    csrfToken = await fetchCsrfToken();
+  } catch {
+    // The change fetches the token itself when it goes out.
+  }
 }
 
 export async function request<T>(method: Method, url: string, body?: unknown, options: RequestOptions = {}): Promise<T> {
@@ -101,8 +115,9 @@ async function send(method: Method, url: string, body?: unknown, token?: string,
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   if (token) headers['X-CSRF-TOKEN'] = token;
   const json = body === undefined ? undefined : JSON.stringify(body);
+  const keepalive = options.keepalive === true && (json === undefined || new TextEncoder().encode(json).length <= KEEPALIVE_LIMIT_BYTES);
   try {
-    return await fetch(url, { method, headers, credentials: 'same-origin', body: json, signal: options.signal });
+    return await fetch(url, { method, headers, credentials: 'same-origin', body: json, signal: options.signal, keepalive });
   } catch (failure) {
     if (options.signal?.aborted) throw failure;
     throw new ApiError(0, { key: 'errors.offline' });

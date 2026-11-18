@@ -107,6 +107,13 @@ export function useWorkoutDraft({ options, userId, serverCopy, syncWithServer, o
     replaced.current = onReplaced;
   });
 
+  useEffect(() => sync.whenSavedElsewhere((draftId) => {
+    if (saved.current || draftId !== draft.draftId) return;
+    store.clear();
+    onReplaced();
+    update(emptied(draft), { key: 'logger.savedElsewhere' });
+  }));
+
   useEffect(() => {
     function onStorage(event: StorageEvent) {
       if (event.key !== store.key) return;

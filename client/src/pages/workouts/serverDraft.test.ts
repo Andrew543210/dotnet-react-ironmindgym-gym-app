@@ -5,6 +5,7 @@ import { freshDraft, type StoredDraft } from './draft';
 import { serverDraftSync } from './serverDraft';
 
 let fetchMock: ReturnType<typeof vi.fn>;
+let putStatus = 204;
 
 function sent(method: string) {
   return fetchMock.mock.calls.filter(([, init]) => (init as RequestInit).method === method) as [string, RequestInit][];
@@ -16,7 +17,8 @@ function withSets(count: number): StoredDraft {
 
 beforeEach(() => {
   vi.useFakeTimers();
-  fetchMock = vi.fn(async (url: string) => (url === '/api/session/csrf' ? respond(200, { token: 'token' }) : respond(204)));
+  putStatus = 204;
+  fetchMock = vi.fn(async (url: string) => (url === '/api/session/csrf' ? respond(200, { token: 'token' }) : respond(putStatus)));
   vi.stubGlobal('fetch', fetchMock);
 });
 
@@ -62,6 +64,19 @@ describe('server copy of the draft', () => {
     await vi.waitFor(() => expect(sent('PUT')).toHaveLength(2));
 
     expect(sent('PUT').map(([, init]) => init.keepalive)).toEqual([false, true]);
+  });
+
+  it('reports a workout already saved elsewhere', async () => {
+    putStatus = 409;
+    const savedElsewhere = vi.fn();
+    const sync = serverDraftSync();
+    sync.whenSavedElsewhere(savedElsewhere);
+    const draft = withSets(1);
+
+    sync.push(draft);
+    sync.flush();
+
+    await vi.waitFor(() => expect(savedElsewhere).toHaveBeenCalledWith(draft.draftId));
   });
 
   it('removes a discarded workout and drops its pending change', async () => {

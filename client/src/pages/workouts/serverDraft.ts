@@ -1,4 +1,4 @@
-import { api } from '../../api/client';
+import { api, ApiError } from '../../api/client';
 import type { StoredDraft, StoredValue } from './draft';
 
 export const SERVER_DRAFT_ROUTE = '/api/workouts/draft';
@@ -23,12 +23,14 @@ export interface ServerDraftSync {
   cancel(): void;
   discard(draftId: string): void;
   stop(): void;
+  whenSavedElsewhere(listener: (draftId: string) => void): () => void;
 }
 
 // Sends the newest draft once changes pause for 1.5 s; a failure waits for the next change, as the browser keeps
 // its copy. An empty draft goes out only once the server knows its id, so it never replaces a workout started
 // on another device. A change still waiting when the tab hides goes out with keepalive.
 export function serverDraftSync(serverDraftId?: string): ServerDraftSync {
+  let onSavedElsewhere: ((draftId: string) => void) | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let pending: StoredDraft | null = null;
   let stopped = false;
@@ -44,7 +46,9 @@ export function serverDraftSync(serverDraftId?: string): ServerDraftSync {
     cancel();
     if (!draft || stopped) return;
     known.add(draft.draftId);
-    api.put(SERVER_DRAFT_ROUTE, { draftId: draft.draftId, content: draft }, { keepalive: leaving }).catch(() => undefined);
+    api.put(SERVER_DRAFT_ROUTE, { draftId: draft.draftId, content: draft }, { keepalive: leaving }).catch((error: unknown) => {
+      if (error instanceof ApiError && error.status === 409 && !stopped) onSavedElsewhere?.(draft.draftId);
+    });
   }
 
   return {
@@ -64,6 +68,12 @@ export function serverDraftSync(serverDraftId?: string): ServerDraftSync {
     stop() {
       stopped = true;
       cancel();
+    },
+    whenSavedElsewhere(listener) {
+      onSavedElsewhere = listener;
+      return () => {
+        if (onSavedElsewhere === listener) onSavedElsewhere = undefined;
+      };
     },
   };
 }

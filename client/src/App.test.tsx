@@ -2,8 +2,10 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { App } from './App';
+import { freshDraft } from './pages/workouts/draft';
+import { draftStore } from './pages/workouts/draftStore';
 import { athlete, mockApi, respond } from './test/harness';
-import { overview } from './test/fixtures';
+import { draftSettings, loggedSet, overview } from './test/fixtures';
 
 function open(path: string) {
   window.history.replaceState(null, '', path);
@@ -83,6 +85,32 @@ describe('app', () => {
     await user.click(screen.getByRole('button', { name: 'Sign out' }));
     expect(await screen.findByText('You have logged out.')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Welcome back' })).toBeInTheDocument();
+  });
+
+  it('removes the workout of the athlete who signed out from this browser once the server holds it', async () => {
+    const store = draftStore(athlete.id);
+    const draft = { ...freshDraft(draftSettings), sets: [loggedSet] };
+    store.write(draft);
+    store.markSent(draft);
+    mockApi({ 'GET /api/session': athlete, 'GET /api/dashboard': overview, 'POST /api/session/logout': null });
+    const user = await openOverview();
+
+    await user.click(screen.getByRole('button', { name: 'Sign out' }));
+
+    expect(await screen.findByText('You have logged out.')).toBeInTheDocument();
+    expect(store.read()).toBeNull();
+  });
+
+  it('keeps a workout the server has not received after the sign-out', async () => {
+    const store = draftStore(athlete.id);
+    store.write({ ...freshDraft(draftSettings), sets: [loggedSet] });
+    mockApi({ 'GET /api/session': athlete, 'GET /api/dashboard': overview, 'POST /api/session/logout': null });
+    const user = await openOverview();
+
+    await user.click(screen.getByRole('button', { name: 'Sign out' }));
+
+    expect(await screen.findByText('You have logged out.')).toBeInTheDocument();
+    expect(store.read()?.sets).toEqual([loggedSet]);
   });
 
   it('says so when the sign-out fails and keeps the athlete signed in', async () => {

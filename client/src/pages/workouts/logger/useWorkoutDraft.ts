@@ -4,7 +4,7 @@ import type { LoggerOptions } from '../../../api/types/workouts';
 import type { Text } from '../../../i18n/i18n';
 import { applyStored, freshDraft, isDraftId, newerDraft, restoreDraft, type DraftSettings, type StoredDraft, type StoredValue } from '../draft';
 import { draftStore } from '../draftStore';
-import { serverDraftSync } from '../serverDraft';
+import { holdForSignOut, serverDraftSync } from '../serverDraft';
 
 const draftSaved: Text = { key: 'logger.draftSaved' };
 
@@ -64,7 +64,10 @@ export function useWorkoutDraft({ options, userId, serverCopy, syncWithServer, o
   const latest = useRef(draft);
   const changedElsewhere = useRef(false);
   const replaced = useRef(onReplaced);
-  const [sync] = useState(() => serverDraftSync(isDraftId(serverCopy?.draftId) ? serverCopy.draftId : undefined));
+  const [sync] = useState(() => serverDraftSync(
+    isDraftId(serverCopy?.draftId) ? serverCopy.draftId : undefined,
+    (sent) => store.markSent(sent),
+  ));
 
   useEffect(() => {
     latest.current = draft;
@@ -96,10 +99,12 @@ export function useWorkoutDraft({ options, userId, serverCopy, syncWithServer, o
     };
     document.addEventListener('visibilitychange', onHidden);
     window.addEventListener('pagehide', leave);
+    const release = holdForSignOut(sync);
     return () => {
       document.removeEventListener('visibilitychange', onHidden);
       window.removeEventListener('pagehide', leave);
       sync.flush();
+      release();
     };
   }, [sync]);
 

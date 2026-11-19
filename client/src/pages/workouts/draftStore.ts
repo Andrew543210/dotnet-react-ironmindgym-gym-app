@@ -5,10 +5,17 @@ export interface DraftStore {
   read(): StoredValue | null;
   write(state: StoredDraft): boolean;
   clear(): void;
+  markSent(state: StoredDraft): void;
+  forgetIfSent(): boolean;
+}
+
+function version(state: StoredValue): string {
+  return `${String(state.draftId)}:${Number(state.savedAt) || 0}:${Array.isArray(state.sets) ? state.sets.length : 0}`;
 }
 
 export function draftStore(userId: number): DraftStore {
   const key = `ironmind-workout-${userId}`;
+  const sentKey = `${key}-sent`;
   function read(): StoredValue | null {
     try {
       const raw = localStorage.getItem(key);
@@ -21,6 +28,7 @@ export function draftStore(userId: number): DraftStore {
   function clear() {
     try {
       localStorage.removeItem(key);
+      localStorage.removeItem(sentKey);
     } catch {
       /* Storage may be unavailable. */
     }
@@ -39,5 +47,25 @@ export function draftStore(userId: number): DraftStore {
       }
     },
     clear,
+    markSent(state) {
+      try {
+        localStorage.setItem(sentKey, version(state));
+      } catch {
+        /* Without the note the draft is only kept longer. */
+      }
+    },
+    forgetIfSent() {
+      const stored = read();
+      let sent: string | null;
+      try {
+        sent = localStorage.getItem(sentKey);
+      } catch {
+        return false;
+      }
+      const unsent = stored !== null && Array.isArray(stored.sets) && stored.sets.length > 0 && sent !== version(stored);
+      if (unsent) return false;
+      clear();
+      return true;
+    },
   };
 }

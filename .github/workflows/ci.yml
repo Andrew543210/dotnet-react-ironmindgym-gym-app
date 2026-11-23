@@ -26,6 +26,14 @@ jobs:
       - run: dotnet format --verify-no-changes --no-restore
       - run: dotnet build --configuration Release --no-restore --warnaserror
       - run: dotnet test --configuration Release --no-build --collect "XPlat Code Coverage" --results-directory TestResults
+      - name: Require 80% line and branch coverage
+        shell: python
+        run: |
+          import glob, sys, xml.etree.ElementTree as ET
+          report = ET.parse(glob.glob("TestResults/**/coverage.cobertura.xml", recursive=True)[0]).getroot()
+          lines, branches = float(report.get("line-rate")), float(report.get("branch-rate"))
+          print(f"Lines {lines:.1%}, branches {branches:.1%}")
+          sys.exit(lines < 0.8 or branches < 0.8)
       - run: dotnet tool restore
       - run: dotnet ef migrations has-pending-model-changes --project IronMindGym --configuration Release --no-build
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

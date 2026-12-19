@@ -1,8 +1,17 @@
+using System.Text.Encodings.Web;
+using System.Text.RegularExpressions;
+using System.Text.Unicode;
+
 namespace IronMindGym.Hosting;
 
-// The built page of the client.
-public sealed class PageTemplate(IWebHostEnvironment environment)
+public sealed record PageDescription(string Title, string Description, Uri Address);
+
+// The built page of the client with its description written into the head, where search engines and link previews read it
+// without running the client.
+public sealed partial class PageTemplate(IWebHostEnvironment environment)
 {
+    private static readonly HtmlEncoder Html = HtmlEncoder.Create(UnicodeRanges.All);
+
     // Null when the client is not built, as in development, where Vite serves it.
     public async Task<string?> ReadAsync(CancellationToken cancellationToken)
     {
@@ -12,4 +21,30 @@ public sealed class PageTemplate(IWebHostEnvironment environment)
         using var reader = new StreamReader(file.CreateReadStream());
         return await reader.ReadToEndAsync(cancellationToken);
     }
+
+    public static string Describe(string html, PageDescription page) =>
+        OwnTags().Replace(html, "").Replace("</head>", string.Concat(Tags(page).Select(tag => $"  {tag}\n  ")) + "</head>", StringComparison.Ordinal);
+
+    private static IEnumerable<string> Tags(PageDescription page)
+    {
+        yield return $"<title>{Html.Encode(page.Title)}</title>";
+        yield return Meta("name", "description", page.Description);
+        yield return OpenGraph("type", "website");
+        yield return OpenGraph("site_name", "IronMind");
+        yield return OpenGraph("title", page.Title);
+        yield return OpenGraph("description", page.Description);
+        yield return OpenGraph("url", page.Address.AbsoluteUri);
+        yield return OpenGraph("image", new Uri(page.Address, "/images/share.jpg").AbsoluteUri);
+        yield return OpenGraph("image:width", "1200");
+        yield return OpenGraph("image:height", "630");
+        yield return Meta("name", "twitter:card", "summary_large_image");
+    }
+
+    private static string OpenGraph(string name, string content) => Meta("property", $"og:{name}", content);
+
+    private static string Meta(string kind, string name, string content) => $"<meta {kind}=\"{name}\" content=\"{Html.Encode(content)}\" />";
+
+    // The title and the description the page was built with.
+    [GeneratedRegex("""\s*(<title>.*?</title>|<meta\s+name="description"[^>]*>)""", RegexOptions.Singleline)]
+    private static partial Regex OwnTags();
 }

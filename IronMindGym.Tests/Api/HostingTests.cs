@@ -41,6 +41,25 @@ public sealed class HostingTests : IDisposable
         Assert.True(response.Headers.CacheControl?.NoCache);
     }
 
+    [Theory]
+    [InlineData("/", "/login", "IronMind — training journal")]
+    [InlineData("/login", "/login", "IronMind — training journal")]
+    [InlineData("/register", "/register", "Create an account · IronMind")]
+    public async Task PublicPagesAreDescribedToSearchEnginesAndLinkPreviews(string route, string canonical, string title)
+    {
+        using var app = new TestApplication(webRoot);
+        using var browser = app.Browser();
+
+        var response = await browser.GetAsync(route);
+        var html = await response.Content.ReadAsStringAsync();
+
+        Assert.Equal($"<https://localhost{canonical}>; rel=\"canonical\"", Assert.Single(response.Headers.GetValues("Link")));
+        Assert.Contains($"<title>{title}</title>", html);
+        Assert.Contains($"<meta property=\"og:url\" content=\"https://localhost{canonical}\" />", html);
+        Assert.Contains("<meta property=\"og:image\" content=\"https://localhost/images/share.jpg\" />", html);
+        Assert.DoesNotContain("Built page", html);
+    }
+
     [Fact]
     public async Task BundlesAreCachedForeverAndPagesCarrySecurityHeaders()
     {

@@ -110,7 +110,10 @@ public static class ServiceSetup
             response.Headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
             response.Headers.ContentSecurityPolicy = ContentSecurityPolicy;
             if (context.Request.Path.StartsWithSegments("/api"))
+            {
                 response.Headers.CacheControl = "no-store";
+                response.Headers["X-Robots-Tag"] = "noindex";
+            }
             return Task.CompletedTask;
         });
         return next(context);

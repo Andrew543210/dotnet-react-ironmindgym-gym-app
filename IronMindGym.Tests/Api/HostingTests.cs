@@ -54,10 +54,22 @@ public sealed class HostingTests : IDisposable
         var html = await response.Content.ReadAsStringAsync();
 
         Assert.Equal($"<https://localhost{canonical}>; rel=\"canonical\"", Assert.Single(response.Headers.GetValues("Link")));
+        Assert.False(response.Headers.Contains("X-Robots-Tag"));
         Assert.Contains($"<title>{title}</title>", html);
         Assert.Contains($"<meta property=\"og:url\" content=\"https://localhost{canonical}\" />", html);
         Assert.Contains("<meta property=\"og:image\" content=\"https://localhost/images/share.jpg\" />", html);
         Assert.DoesNotContain("Built page", html);
+    }
+
+    [Theory]
+    [InlineData("/workouts/42")]
+    [InlineData("/api/goals")]
+    public async Task PagesAndAnswersOfAnAthleteStayOutOfSearch(string route)
+    {
+        using var app = new TestApplication(webRoot);
+        using var browser = app.Browser();
+
+        Assert.Equal("noindex", Assert.Single((await browser.GetAsync(route)).Headers.GetValues("X-Robots-Tag")));
     }
 
     [Fact]

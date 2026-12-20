@@ -28,11 +28,14 @@ public static class PageEndpoints
         "Start a free training journal: workouts, nutrition, goals, personal records and progress shared with friends.",
         Address(context, "/register")));
 
-    private static async Task<Results<ContentHttpResult, NotFound>> Private(HttpContext context, PageTemplate template) =>
-        await template.ReadAsync(context.RequestAborted) is { } html ? Page(context, html) : TypedResults.NotFound();
+    private static async Task<Results<ContentHttpResult, NotFound>> Private(HttpContext context, PageTemplate template)
+    {
+        context.Response.Headers["X-Robots-Tag"] = "noindex";
+        return await template.ReadAsync(context.RequestAborted) is { } html ? Page(context, html) : TypedResults.NotFound();
+    }
 
-    // The canonical address is a header, not a tag: the client changes pages without loading them again, and a tag left
-    // from the first page would describe a wrong one.
+    // The canonical address and the ban on indexing are headers, not tags: the client changes pages without loading them
+    // again, and a tag left from the first page would describe a wrong one.
     private static async Task<Results<ContentHttpResult, NotFound>> Show(HttpContext context, PageTemplate template, PageDescription page)
     {
         if (await template.ReadAsync(context.RequestAborted) is not { } html)

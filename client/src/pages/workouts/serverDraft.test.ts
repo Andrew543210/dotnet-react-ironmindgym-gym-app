@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { draftSettings, loggedSet } from '../../test/fixtures';
-import { respond } from '../../test/harness';
+import { held, respond } from '../../test/harness';
 import { freshDraft, type StoredDraft } from './draft';
 import { holdForSignOut, serverDraftSync, settleServerDrafts } from './serverDraft';
 
@@ -107,6 +107,27 @@ describe('server copy of the draft', () => {
     await vi.waitFor(() => expect(sent('DELETE')).toHaveLength(1));
     expect(sent('DELETE')[0]?.[0]).toBe(`/api/workouts/draft?draftId=${draft.draftId}`);
     expect(sent('PUT')).toHaveLength(0);
+  });
+
+  it('removes a discarded workout only after the change on its way has arrived', async () => {
+    const put = held(respond(204));
+    fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+      if (url === '/api/session/csrf') return respond(200, { token: 'token' });
+      return init?.method === 'PUT' ? put.reply() : respond(204);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const sync = serverDraftSync();
+    const draft = withSets(1);
+
+    sync.push(draft);
+    sync.flush();
+    await vi.waitFor(() => expect(sent('PUT')).toHaveLength(1));
+    sync.discard(draft.draftId);
+    await vi.advanceTimersByTimeAsync(100);
+    expect(sent('DELETE')).toHaveLength(0);
+
+    put.release();
+    await vi.waitFor(() => expect(sent('DELETE')).toHaveLength(1));
   });
 
   it('sends nothing after the workout is saved', async () => {

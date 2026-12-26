@@ -43,7 +43,8 @@ export async function settleServerDrafts(): Promise<void> {
 
 // Sends the newest draft once changes pause for 1.5 s; a failure waits for the next change, as the browser keeps
 // its copy. An empty draft goes out only once the server knows its id, so it never replaces a workout started
-// on another device. A change still waiting when the tab hides goes out with keepalive.
+// on another device. Requests go out one after another, so an older draft never lands on a newer one; only a change
+// still waiting when the tab hides goes out at once, with keepalive.
 export function serverDraftSync(serverDraftId?: string, onSent?: (draft: StoredDraft) => void): ServerDraftSync {
   let onSavedElsewhere: ((draftId: string) => void) | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -62,12 +63,13 @@ export function serverDraftSync(serverDraftId?: string, onSent?: (draft: StoredD
     cancel();
     if (!draft || stopped) return;
     known.add(draft.draftId);
-    sending = api.put(SERVER_DRAFT_ROUTE, { draftId: draft.draftId, content: draft }, { keepalive: leaving }).then(
+    const send = () => api.put(SERVER_DRAFT_ROUTE, { draftId: draft.draftId, content: draft }, { keepalive: leaving }).then(
       () => onSent?.(draft),
       (error: unknown) => {
         if (error instanceof ApiError && error.status === 409 && !stopped) onSavedElsewhere?.(draft.draftId);
       },
     );
+    sending = leaving ? send() : sending.then(send);
   }
 
   return {
@@ -82,7 +84,8 @@ export function serverDraftSync(serverDraftId?: string, onSent?: (draft: StoredD
     discard(draftId) {
       cancel();
       known.delete(draftId);
-      api.delete(`${SERVER_DRAFT_ROUTE}?draftId=${encodeURIComponent(draftId)}`).catch(() => undefined);
+      // When this fails the workout is offered again on the next visit, so nothing is lost by it.
+      sending = sending.then(() => api.delete(`${SERVER_DRAFT_ROUTE}?draftId=${encodeURIComponent(draftId)}`)).catch(() => undefined);
     },
     stop() {
       stopped = true;

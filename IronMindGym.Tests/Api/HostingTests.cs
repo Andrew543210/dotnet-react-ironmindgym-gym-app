@@ -1,6 +1,7 @@
 using System.Net;
 using IronMindGym.Hosting;
 using Microsoft.AspNetCore.Antiforgery;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -115,6 +116,28 @@ public sealed class HostingTests : IDisposable
         var refusal = Assert.Throws<InvalidOperationException>(() => misconfigured.CreateClient());
 
         Assert.Contains("ReverseProxy:KnownProxy", refusal.Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("172.28.0.2", "https")]
+    [InlineData("172.28.0.3", "http")]
+    public async Task OnlyTheKnownProxySaysHowAVisitorIsConnected(string sender, string scheme)
+    {
+        using var app = new TestApplication(webRoot);
+        using var proxied = app.WithWebHostBuilder(builder => builder.UseSetting("ReverseProxy:KnownProxy", "172.28.0.2"));
+
+        var answer = await proxied.Server.SendAsync(context =>
+        {
+            context.Connection.RemoteIpAddress = IPAddress.Parse(sender);
+            context.Request.Method = HttpMethods.Get;
+            context.Request.Scheme = "http";
+            context.Request.Host = new HostString("localhost");
+            context.Request.Path = "/login";
+            context.Request.Headers["X-Forwarded-For"] = "203.0.113.7";
+            context.Request.Headers["X-Forwarded-Proto"] = "https";
+        });
+
+        Assert.Equal($"<{scheme}://localhost/login>; rel=\"canonical\"", answer.Response.Headers.Link.ToString());
     }
 
     [Theory]

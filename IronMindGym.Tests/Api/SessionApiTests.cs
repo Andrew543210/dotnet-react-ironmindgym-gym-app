@@ -116,6 +116,22 @@ public class SessionApiTests
         }
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task OnlyARememberedSessionOutlivesTheBrowser(bool rememberMe)
+    {
+        using var app = new TestApplication();
+        using var phone = app.Api();
+        using var computer = app.Api();
+        await phone.Register();
+
+        var response = await computer.Post("/api/session/login", new { email = "athlete@example.com", password = ApiClient.Password, rememberMe });
+        var session = Assert.Single(response.Headers.GetValues("Set-Cookie"), cookie => cookie.StartsWith("__Host-ironmind=", StringComparison.Ordinal));
+
+        Assert.Equal(rememberMe, session.Contains("; expires=", StringComparison.OrdinalIgnoreCase));
+    }
+
     [Fact]
     public async Task TheCsrfTokenNamesTheAccountItIsFor()
     {

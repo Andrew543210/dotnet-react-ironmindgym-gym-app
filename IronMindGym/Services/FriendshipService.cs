@@ -75,11 +75,11 @@ public sealed class FriendshipService(IronMindDbContext db, AthleteCalendars cal
                 .OrderByDescending(n => n.Date)
                 .Select(n => new NutritionLogEntry(n.Date, n.CaloriesKcal, n.ProteinG, n.FatG, n.CarbsG)).ToList(),
             db.PersonalRecords.Where(r => r.UserId == u.Id)
-                .OrderByDescending(r => r.AchievedAt).Take(PreviewSize)
+                .OrderByDescending(r => r.AchievedAt).ThenBy(r => r.Id).Take(PreviewSize)
                 .Select(r => new FriendRecordPreview { ExerciseName = Localized.Pick(r.Exercise.Name, r.Exercise.NameUk), MaxWeightKg = r.MaxWeightKg, AchievedAt = r.AchievedAt })
                 .ToList(),
             db.UserAchievements.Where(a => a.UserId == u.Id)
-                .OrderByDescending(a => a.AchievedAt).Take(PreviewSize)
+                .OrderByDescending(a => a.AchievedAt).ThenBy(a => a.Id).Take(PreviewSize)
                 .Select(a => new ProfileAchievement(
                     Localized.Pick(a.Achievement.Name, a.Achievement.NameUk),
                     Localized.Pick(a.Achievement.ConditionDescription, a.Achievement.ConditionDescriptionUk),

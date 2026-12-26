@@ -27,9 +27,9 @@ public sealed class DashboardService(IronMindDbContext db, AthleteCalendars cale
             rank.BodyweightKg,
             await db.WorkoutSessions.CountAsync(w => w.UserId == userId, cancellationToken),
             nutrition is null ? null : new NutritionTotalsResponse(nutrition.CaloriesKcal, nutrition.ProteinG, nutrition.FatG, nutrition.CarbsG),
-            await db.UserGoals.AsNoTracking().Where(g => g.UserId == userId && !g.IsCompleted).OrderBy(g => g.Deadline).Take(3)
+            await db.UserGoals.AsNoTracking().Where(g => g.UserId == userId && !g.IsCompleted).OrderBy(g => g.Deadline).ThenBy(g => g.Id).Take(3)
                 .Select(g => new GoalResponse(g.Id, g.Title, g.Deadline, g.IsCompleted)).ToListAsync(cancellationToken),
-            await db.WorkoutSessions.AsNoTracking().Where(w => w.UserId == userId).OrderByDescending(w => w.SessionDate).Take(3)
+            await db.WorkoutSessions.AsNoTracking().Where(w => w.UserId == userId).OrderByDescending(w => w.SessionDate).ThenByDescending(w => w.Id).Take(3)
                 .Select(WorkoutNames.ListItem).ToListAsync(cancellationToken),
             Localized.Pick(rank.Rank.Name, rank.Rank.NameUk),
             rank.Coefficient,

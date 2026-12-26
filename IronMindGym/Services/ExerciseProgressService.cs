@@ -91,8 +91,13 @@ public sealed class ExerciseProgressService(IronMindDbContext db, TimeProvider c
         return new FriendProgressResponse(username, rank.Coefficient, await ListAsync(friendId, cancellationToken));
     }
 
-    public async Task<bool> DeleteAsync(int userId, int exerciseId, CancellationToken cancellationToken) =>
-        await db.ExerciseProgress.Where(p => p.UserId == userId && p.ExerciseId == exerciseId).ExecuteDeleteAsync(cancellationToken) > 0;
+    public async Task<bool> DeleteAsync(int userId, int exerciseId, CancellationToken cancellationToken)
+    {
+        await using var transaction = await WriteLock.BeginForAthleteAsync(db, userId, cancellationToken);
+        var deleted = await db.ExerciseProgress.Where(p => p.UserId == userId && p.ExerciseId == exerciseId).ExecuteDeleteAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return deleted > 0;
+    }
 
     private async Task<Exercise> FindExerciseAsync(int exerciseId, CancellationToken cancellationToken) =>
         await db.Exercises.AsNoTracking().FirstOrDefaultAsync(e => e.Id == exerciseId, cancellationToken)

@@ -49,8 +49,13 @@ public sealed class NutritionJournalService(IronMindDbContext db, AthleteCalenda
         await transaction.CommitAsync(cancellationToken);
     }
 
-    public async Task<bool> DeleteAsync(int userId, DateOnly day, CancellationToken cancellationToken) =>
-        await db.DailyNutritions.Where(n => n.UserId == userId && n.Date == day).ExecuteDeleteAsync(cancellationToken) > 0;
+    public async Task<bool> DeleteAsync(int userId, DateOnly day, CancellationToken cancellationToken)
+    {
+        await using var transaction = await WriteLock.BeginForAthleteAsync(db, userId, cancellationToken);
+        var deleted = await db.DailyNutritions.Where(n => n.UserId == userId && n.Date == day).ExecuteDeleteAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return deleted > 0;
+    }
 
     private async Task<NutritionProfileSnapshot> SnapshotAsync(int userId, CancellationToken cancellationToken)
     {

@@ -140,8 +140,13 @@ public sealed class FriendshipService(IronMindDbContext db, AthleteCalendars cal
         await achievements.AwardEarnedAsync(otherId, cancellationToken);
     }
 
-    public async Task<bool> RemoveAsync(int userId, int otherId, CancellationToken cancellationToken) =>
-        await Between(userId, otherId).ExecuteDeleteAsync(cancellationToken) > 0;
+    public async Task<bool> RemoveAsync(int userId, int otherId, CancellationToken cancellationToken)
+    {
+        await using var transaction = await WriteLock.BeginForAthletesAsync(db, [userId, otherId], cancellationToken);
+        var removed = await Between(userId, otherId).ExecuteDeleteAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return removed > 0;
+    }
 
     // Usernames may contain "_", a LIKE wildcard. The escape character is named in the query,
     // because Npgsql turns escaping off for a pattern that is not a constant.

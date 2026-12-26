@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using IronMindGym.Contracts;
+using IronMindGym.Data;
 using IronMindGym.Models;
 using Microsoft.EntityFrameworkCore;
 
@@ -158,6 +159,31 @@ public class FriendsApiTests
         await ApiClient.Ok(await owner.Delete($"/api/friends/{app.UserId("partner")}"));
         Assert.Equal(HttpStatusCode.NotFound, (await partner.Post($"{route}/comments", new { text = "Still here?" })).StatusCode);
         Assert.Equal(1, app.Query(db => db.FriendComments.Count()));
+    }
+
+    [Fact]
+    public async Task ALikeAndACommentOnAWorkoutBeingDeletedAnswerThatItIsGone()
+    {
+        using var app = new TestApplication();
+        using var owner = app.Api();
+        using var partner = app.Api();
+        await owner.Register("owner");
+        await partner.Register("partner");
+        await Connect(app, owner, partner);
+        var ownerId = app.UserId("owner");
+        var route = $"/api/friends/{ownerId}/workouts/{AddWorkout(app, ownerId)}";
+        var reactions = new List<Task<HttpResponseMessage>>();
+
+        await app.ExecuteAsync(async db =>
+        {
+            await using var deletion = await WriteLock.BeginForAthleteAsync(db, ownerId, CancellationToken.None);
+            reactions.AddRange([partner.Put($"{route}/like", new { liked = true }), partner.Post($"{route}/comments", new { text = "Strong session" })]);
+            await Task.Delay(300);
+            await db.WorkoutSessions.ExecuteDeleteAsync();
+            await deletion.CommitAsync();
+        });
+
+        Assert.All(await Task.WhenAll(reactions), response => Assert.Equal(HttpStatusCode.NotFound, response.StatusCode));
     }
 
     [Fact]

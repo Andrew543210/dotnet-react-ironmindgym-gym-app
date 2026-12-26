@@ -22,10 +22,11 @@ public sealed class WorkoutSocialService(IronMindDbContext db, TimeProvider cloc
 
     public async Task<bool> SetLikeAsync(int viewerId, int ownerId, int sessionId, bool like, CancellationToken cancellationToken)
     {
+        // The owner may be deleting the workout or the friendship, so both are checked under the lock of both athletes.
+        await using var transaction = await WriteLock.BeginForAthletesAsync(db, [viewerId, ownerId], cancellationToken);
         var mayLike = viewerId != ownerId && await friendships.AreFriendsAsync(viewerId, ownerId, cancellationToken);
         if (!mayLike || !await SessionExistsAsync(ownerId, sessionId, cancellationToken))
             return false;
-        await using var transaction = await WriteLock.BeginForAthleteAsync(db, viewerId, cancellationToken);
         var existing = await db.ActivityLikes.FirstOrDefaultAsync(x => x.WorkoutSessionId == sessionId && x.UserId == viewerId, cancellationToken);
         if (like && existing is null)
             db.ActivityLikes.Add(new ActivityLike { WorkoutSessionId = sessionId, UserId = viewerId, CreatedAt = clock.UtcNow() });
@@ -38,6 +39,7 @@ public sealed class WorkoutSocialService(IronMindDbContext db, TimeProvider cloc
 
     public async Task<bool> AddCommentAsync(int viewerId, int ownerId, int sessionId, string? text, CancellationToken cancellationToken)
     {
+        await using var transaction = await WriteLock.BeginForAthletesAsync(db, [viewerId, ownerId], cancellationToken);
         var mayComment = viewerId == ownerId || await friendships.AreFriendsAsync(viewerId, ownerId, cancellationToken);
         if (!mayComment || !await SessionExistsAsync(ownerId, sessionId, cancellationToken))
             return false;
@@ -48,6 +50,7 @@ public sealed class WorkoutSocialService(IronMindDbContext db, TimeProvider cloc
             throw new DomainValidationException("Write a comment first.", nameof(CommentRequest.Text));
         db.FriendComments.Add(new FriendComment { WorkoutSessionId = sessionId, AuthorId = viewerId, Text = comment, CreatedAt = clock.UtcNow() });
         await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
         return true;
     }
 

@@ -110,9 +110,9 @@
 .form-control:focus,
 .form-select:focus {
     background-color: #101418;
-    border-color: #91a0ad;
+    border-color: #d5ddde;
     color: #fff;
-    box-shadow: 0 0 0 3px #8492a018;
+    box-shadow: 0 0 0 1px #d5ddde;
 }
 .form-control::placeholder {
     color: #7d8994;

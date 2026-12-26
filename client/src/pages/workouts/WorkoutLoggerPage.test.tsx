@@ -169,6 +169,22 @@ describe('workout logger', () => {
     expect(stored.settings).toMatchObject({ splitTypeId: '2', splitDayId: '3' });
   });
 
+  it('logs the set on Enter and never finishes the workout that way', async () => {
+    storeDraft();
+    const user = userEvent.setup();
+    renderLogger();
+
+    await user.clear(await screen.findByLabelText('Reps'));
+    await user.type(screen.getByLabelText('Reps'), '6{Enter}');
+    expect(await screen.findByText('2 sets logged')).toBeInTheDocument();
+    expect(storedSets()?.at(-1)?.reps).toBe(6);
+
+    await user.click(screen.getByText(/Session settings/));
+    await user.type(screen.getByLabelText('Duration (min)'), '{Enter}');
+    await user.type(screen.getByLabelText('Review'), 'Solid{Enter}');
+    expect(posted).toHaveLength(0);
+  });
+
   it('explains an invalid set instead of logging it', async () => {
     const user = userEvent.setup();
     renderLogger();

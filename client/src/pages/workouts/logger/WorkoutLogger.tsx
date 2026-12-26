@@ -1,4 +1,4 @@
-import { useRef, useState, type SubmitEvent } from 'react';
+import { useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { useNavigate } from 'react-router';
 import { api } from '../../../api/client';
@@ -136,8 +136,7 @@ export function WorkoutLogger({ options, userId, serverCopy, syncWithServer }: W
     discard();
   }
 
-  function finish(event: SubmitEvent) {
-    event.preventDefault();
+  function finish() {
     const durationMinutes = draft.autoDuration ? elapsedMinutes(draft.startedAt, Date.now()) : Number(draft.settings.durationMinutes);
     const problem = finishError(draft, durationMinutes, editingIndex !== null);
     if (problem) {
@@ -159,7 +158,7 @@ export function WorkoutLogger({ options, userId, serverCopy, syncWithServer }: W
   }
 
   return (
-    <form className="mb-4 workout-logger" noValidate onSubmit={finish}>
+    <div className="mb-4 workout-logger">
       {/* Nothing changes while the workout is being saved: the request carries the draft as it was sent. */}
       <fieldset className="row g-3" disabled={save.busy}>
         <div className="col-12">
@@ -192,10 +191,10 @@ export function WorkoutLogger({ options, userId, serverCopy, syncWithServer }: W
 
         <div className="col-12 d-grid gap-2">
           <ErrorAlert error={save.error} />
-          <button type="submit" className="btn btn-success finish-workout">{save.busy ? t('logger.finishing') : t('logger.finish')}</button>
+          <button type="button" className="btn btn-success finish-workout" onClick={finish}>{save.busy ? t('logger.finishing') : t('logger.finish')}</button>
           <button type="button" className="btn btn-outline-danger" onClick={discardWorkout}>{t('logger.discard')}</button>
         </div>
       </fieldset>
-    </form>
+    </div>
   );
 }

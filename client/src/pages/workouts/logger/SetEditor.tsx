@@ -1,4 +1,4 @@
-import type { Ref } from 'react';
+import type { KeyboardEvent, Ref } from 'react';
 import type { CatalogExercise } from '../../../api/types/exercises';
 import type { LoggerOptions, PreviousSet } from '../../../api/types/workouts';
 import { NumberField, SelectField } from '../../../components/Field';
@@ -53,6 +53,10 @@ export function SetEditor({ options, exercise, fields, onFields, editingIndex, e
 
   const setField = (name: keyof SetFields, value: string) => onFields({ ...fields, [name]: value });
 
+  function saveOnEnter(event: KeyboardEvent<HTMLInputElement>) {
+    if (event.key === 'Enter') onSave();
+  }
+
   return (
     <>
       <div className="col-12">
@@ -70,22 +74,22 @@ export function SetEditor({ options, exercise, fields, onFields, editingIndex, e
       </SelectField>
       {type !== 'Cardio' && (
         <NumberField id="weightInput" label={t('logger.load')} column="col-md-3" ref={weightRef} min={0} max={500} step={0.5}
-          value={fields.weightKg} onChange={(e) => setField('weightKg', e.target.value)} />
+          value={fields.weightKg} onChange={(e) => setField('weightKg', e.target.value)} onKeyDown={saveOnEnter} />
       )}
       {type === 'StrengthTraining' && (
         <NumberField id="repsInput" label={t('logger.reps')} column="col-md-3" min={1} max={500}
-          value={fields.reps} onChange={(e) => setField('reps', e.target.value)} />
+          value={fields.reps} onChange={(e) => setField('reps', e.target.value)} onKeyDown={saveOnEnter} />
       )}
       {type !== 'StrengthTraining' && (
         <NumberField id="durationInput" label={t('logger.durationSeconds')} column="col-md-3" ref={durationRef} min={1} max={86400}
-          value={fields.durationSeconds} onChange={(e) => setField('durationSeconds', e.target.value)} />
+          value={fields.durationSeconds} onChange={(e) => setField('durationSeconds', e.target.value)} onKeyDown={saveOnEnter} />
       )}
       {type === 'Cardio' && (
         <NumberField id="intensityInput" label={t('logger.effort')} column="col-md-3" min={1} max={10}
-          value={fields.intensity} onChange={(e) => setField('intensity', e.target.value)} />
+          value={fields.intensity} onChange={(e) => setField('intensity', e.target.value)} onKeyDown={saveOnEnter} />
       )}
       <NumberField id="restInput" label={t('logger.rest')} column="col-md-3" min={0} max={3600}
-        value={fields.restSeconds} onChange={(e) => setField('restSeconds', e.target.value)} />
+        value={fields.restSeconds} onChange={(e) => setField('restSeconds', e.target.value)} onKeyDown={saveOnEnter} />
 
       <div className="col-12">
         <div ref={errorRef} className="alert alert-danger" role="alert" hidden={!error}>{error ? show(error) : ''}</div>

@@ -6,6 +6,8 @@ export type SessionEnd = 'expired' | 'signedOut' | 'passwordChanged';
 
 export interface SessionState {
   loaded: boolean;
+  // Why it is not known whether anyone is signed in.
+  error: unknown;
   session: Session | null;
   endedBy: SessionEnd | null;
 }

@@ -13,46 +13,33 @@ function adoptLanguage(session: Session | null | undefined) {
   else api.put('/api/profile/language', { language: currentLanguage() }).catch(() => undefined);
 }
 
+const readSession = () => api.get<Session | undefined>('/api/session');
+
 export function SessionProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<SessionState>({ loaded: false, session: null, endedBy: null });
+  const [state, setState] = useState<SessionState>({ loaded: false, error: null, session: null, endedBy: null });
+
+  const show = useCallback((session: Session | undefined) => {
+    actAs(session?.id ?? null);
+    adoptLanguage(session);
+    setState({ loaded: true, error: null, session: session ?? null, endedBy: null });
+  }, []);
 
   useEffect(() => {
     whenSessionEnds(() => {
       actAs(null);
-      setState({ loaded: true, session: null, endedBy: 'expired' });
+      setState({ loaded: true, error: null, session: null, endedBy: 'expired' });
     });
-    let active = true;
-    api.get<Session | undefined>('/api/session').then(
-      (session) => {
-        if (!active) return;
-        actAs(session?.id ?? null);
-        adoptLanguage(session);
-        setState({ loaded: true, session: session ?? null, endedBy: null });
-      },
-      () => active && setState((current) => ({ ...current, loaded: true })),
-    );
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  const refresh = useCallback(async () => {
-    const session = await api.get<Session | undefined>('/api/session');
-    setState({ loaded: true, session: session ?? null, endedBy: null });
-  }, []);
+    readSession().then(show, (error: unknown) => setState((current) => ({ ...current, loaded: true, error })));
+  }, [show]);
 
   const value = useMemo<SessionContextValue>(() => {
     const signedOut = (reason: SessionEnd) => {
       actAs(null);
-      setState({ loaded: true, session: null, endedBy: reason });
+      setState({ loaded: true, error: null, session: null, endedBy: reason });
     };
     return {
       ...state,
-      signedIn(session) {
-        actAs(session.id);
-        adoptLanguage(session);
-        setState({ loaded: true, session, endedBy: null });
-      },
+      signedIn: show,
       signedOut,
       async signOut() {
         const userId = state.session?.id;
@@ -67,9 +54,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         if (userId !== undefined) draftStore(userId).forgetIfSent();
         signedOut('signedOut');
       },
-      refresh,
+      async refresh() {
+        show(await readSession());
+      },
     };
-  }, [state, refresh]);
+  }, [state, show]);
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }

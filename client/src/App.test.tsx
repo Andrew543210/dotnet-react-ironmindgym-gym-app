@@ -38,6 +38,26 @@ describe('app', () => {
     expect(window.location.pathname).toBe('/goals');
   });
 
+  it('asks for another try and not for the password when the session cannot be read', async () => {
+    let reachable = false;
+    mockApi({
+      'GET /api/session': () => {
+        if (!reachable) throw new TypeError('Failed to fetch');
+        return athlete;
+      },
+      'GET /api/goals': [],
+    });
+    open('/goals');
+    const user = userEvent.setup();
+
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/goals');
+    reachable = true;
+    await user.click(screen.getByRole('button', { name: 'Retry' }));
+
+    expect(await screen.findByText('Make your next step clear.')).toBeInTheDocument();
+  });
+
   it('asks a new account to finish the setup and then opens the overview', async () => {
     let setupComplete = false;
     const calls = mockApi({

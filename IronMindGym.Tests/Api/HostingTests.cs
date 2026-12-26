@@ -139,13 +139,16 @@ public sealed class HostingTests : IDisposable
         Assert.Equal("Healthy", await response.Content.ReadAsStringAsync());
     }
 
-    [Fact]
-    public async Task UnknownApiRoutesAreNotFoundInsteadOfThePage()
+    [Theory]
+    [InlineData("/api/does-not-exist")]
+    [InlineData("/assets/index-of-an-old-release.js")]
+    [InlineData("/apple-touch-icon.png")]
+    public async Task UnknownApiRoutesAndMissingFilesAreNotFoundInsteadOfThePage(string route)
     {
         using var app = new TestApplication(webRoot);
         using var browser = app.Browser();
 
-        Assert.Equal(HttpStatusCode.NotFound, (await browser.GetAsync("/api/does-not-exist")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await browser.GetAsync(route)).StatusCode);
     }
 
     [Theory]

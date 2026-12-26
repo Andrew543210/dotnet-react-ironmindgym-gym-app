@@ -16,6 +16,8 @@ public static class PageEndpoints
         pages.MapMethods("/register", Reading, Register);
         // Every other page belongs to one athlete.
         pages.MapFallback("/{*path:nonfile}", Private).WithMetadata(new HttpMethodMetadata(Reading));
+        // Without it a missing file would match no endpoint, and the rule for those asks a visitor to sign in.
+        pages.MapFallback("/{*path:file}", NotFound () => TypedResults.NotFound());
     }
 
     private static Task<Results<ContentHttpResult, NotFound>> SignIn(HttpContext context, PageTemplate template) => Show(context, template, new(

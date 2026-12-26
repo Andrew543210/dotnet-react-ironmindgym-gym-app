@@ -27,7 +27,7 @@ Services use `DbContext` directly. A repository layer would only repeat EF Core'
 
 ### Request pipeline
 
-Forwarded headers (only from the configured proxy) → security headers (`nosniff`, `DENY` framing, referrer policy, a Content-Security-Policy limited to the site's own scripts, styles and connections) → request localization → exception handler, and HSTS outside Development → static client files → routing → rate limiter → cookie policy → authentication → authorization → CSRF check → endpoint. The security headers are added as the response starts, so an error answer carries them too. Unknown `/api` paths return `404`; every other unknown path without a file extension returns `index.html`, so client routes survive a reload. Hashed bundles under `/assets` are cached for a year, while `index.html` is revalidated on every visit. `/healthz` answers `Healthy` once the database is reachable.
+Forwarded headers (only from the configured proxy) → security headers (`nosniff`, `DENY` framing, referrer policy, a Content-Security-Policy limited to the site's own scripts, styles and connections) → request localization → exception handler, and HSTS outside Development → static client files → routing → rate limiter → cookie policy → authentication → authorization → CSRF check → endpoint. The security headers are added as the response starts, so an error answer carries them too. Unknown `/api` paths return `404`; every other unknown path without a file extension returns `index.html`, so client routes survive a reload, and a missing file is a `404` too. Hashed bundles under `/assets` are cached for a year, while `index.html` is revalidated on every visit. `/healthz` answers `Healthy` once the database is reachable.
 
 ### Authentication and CSRF
 

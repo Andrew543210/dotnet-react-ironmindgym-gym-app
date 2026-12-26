@@ -32,8 +32,10 @@ function storageWorks(): boolean {
   }
 }
 
-function emptied(draft: StoredDraft): StoredDraft {
-  return { ...freshDraft(draft.settings), autoDuration: draft.autoDuration };
+// The next workout keeps the chosen split and day, but not the review or the duration of the one that is gone.
+function emptied(draft: StoredDraft, defaults: DraftSettings): StoredDraft {
+  const { splitTypeId, splitDayId } = draft.settings;
+  return freshDraft({ ...defaults, splitTypeId, splitDayId });
 }
 
 interface WorkoutDraftOptions {
@@ -116,7 +118,7 @@ export function useWorkoutDraft({ options, userId, serverCopy, syncWithServer, o
     if (saved.current || draftId !== draft.draftId) return;
     store.clear();
     onReplaced();
-    update(emptied(draft), { key: 'logger.savedElsewhere' });
+    update(emptied(draft, defaults), { key: 'logger.savedElsewhere' });
   }));
 
   useEffect(() => {
@@ -125,12 +127,12 @@ export function useWorkoutDraft({ options, userId, serverCopy, syncWithServer, o
       const stored = store.read();
       changedElsewhere.current = true;
       replaced.current();
-      setDraft((current) => (stored ? withValidSplit(applyStored(stored, current), options) : emptied(current)));
+      setDraft((current) => (stored ? withValidSplit(applyStored(stored, current), options) : emptied(current, defaults)));
       setStatus({ key: 'logger.updatedElsewhere' });
     }
     window.addEventListener('storage', onStorage);
     return () => window.removeEventListener('storage', onStorage);
-  }, [store, options]);
+  }, [store, options, defaults]);
 
   useEffect(() => {
     if (draft.sets.length === 0) return;
@@ -144,7 +146,7 @@ export function useWorkoutDraft({ options, userId, serverCopy, syncWithServer, o
   function discard() {
     store.clear();
     sync.discard(draft.draftId);
-    update(emptied(draft), { key: 'logger.newWorkout' });
+    update(emptied(draft, defaults), { key: 'logger.newWorkout' });
   }
 
   // While the workout is on its way the draft is not synced, and a failure keeps it.

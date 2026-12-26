@@ -260,6 +260,19 @@ describe('workout logger', () => {
     expect(screen.getByText('0 sets logged')).toBeInTheDocument();
   });
 
+  it('starts the next workout without the review of the discarded one', async () => {
+    storeDraft({ autoDuration: false, settings: { ...draftSettings, splitDayId: '4', durationMinutes: '95', reviewRating: '2', reviewComment: 'Felt heavy' } });
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const user = userEvent.setup();
+    renderLogger();
+
+    expect(await screen.findByLabelText('Review')).toHaveValue('Felt heavy');
+    await user.click(screen.getByRole('button', { name: 'Discard workout' }));
+
+    expect(screen.getByLabelText('Review')).toHaveValue('');
+    expect(storedDraft()).toMatchObject({ autoDuration: true, settings: { ...draftSettings, splitDayId: '4' } });
+  });
+
   it('works in Ukrainian, finds an exercise by its English name and follows a change of language', async () => {
     setLanguage('uk');
     const user = userEvent.setup();

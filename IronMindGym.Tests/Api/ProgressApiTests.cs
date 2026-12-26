@@ -65,6 +65,10 @@ public class ProgressApiTests
 
         var entry = Assert.Single(await api.Get<List<ExerciseProgressEntry>>("/api/progress"));
         Assert.Equal((firstDay.UtcDateTime, firstDay.AddDays(7).UtcDateTime), (entry.InitialRecordedAt, entry.CurrentRecordedAt));
+
+        app.Clock.Set(firstDay.AddDays(14));
+        await ApiClient.Ok(await api.Put($"/api/progress/{bench}/current", new { weightKg = 60, reps = 8 }));
+        Assert.Equal(entry.CurrentRecordedAt, Assert.Single(await api.Get<List<ExerciseProgressEntry>>("/api/progress")).CurrentRecordedAt);
     }
 
     [Fact]

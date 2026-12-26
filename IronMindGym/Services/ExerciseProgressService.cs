@@ -60,12 +60,8 @@ public sealed class ExerciseProgressService(IronMindDbContext db, TimeProvider c
             progress = new ExerciseProgress { UserId = userId, ExerciseId = exercise.Id };
             db.ExerciseProgress.Add(progress);
         }
-        // The form sends both results; one that did not change keeps the day it was recorded.
-        var now = clock.UtcNow();
-        if (initial != new TrackedResult(progress.InitialWeightKg, progress.InitialReps, progress.InitialDurationSeconds, progress.InitialIntensity))
-            SetInitial(progress, initial, now);
-        if (current != new TrackedResult(progress.CurrentWeightKg, progress.CurrentReps, progress.CurrentDurationSeconds, progress.CurrentIntensity))
-            SetCurrent(progress, current, now);
+        SetInitial(progress, initial, clock.UtcNow());
+        SetCurrent(progress, current, clock.UtcNow());
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
     }
@@ -103,8 +99,11 @@ public sealed class ExerciseProgressService(IronMindDbContext db, TimeProvider c
         await db.Exercises.AsNoTracking().FirstOrDefaultAsync(e => e.Id == exerciseId, cancellationToken)
         ?? throw new DomainValidationException("Choose a valid exercise.", nameof(ExerciseProgress.ExerciseId));
 
+    // A result that did not change keeps the day it was recorded.
     private static void SetInitial(ExerciseProgress progress, TrackedResult result, DateTime now)
     {
+        if (result == new TrackedResult(progress.InitialWeightKg, progress.InitialReps, progress.InitialDurationSeconds, progress.InitialIntensity))
+            return;
         progress.InitialWeightKg = result.WeightKg;
         progress.InitialReps = result.Reps;
         progress.InitialDurationSeconds = result.DurationSeconds;
@@ -114,6 +113,8 @@ public sealed class ExerciseProgressService(IronMindDbContext db, TimeProvider c
 
     private static void SetCurrent(ExerciseProgress progress, TrackedResult result, DateTime now)
     {
+        if (result == new TrackedResult(progress.CurrentWeightKg, progress.CurrentReps, progress.CurrentDurationSeconds, progress.CurrentIntensity))
+            return;
         progress.CurrentWeightKg = result.WeightKg;
         progress.CurrentReps = result.Reps;
         progress.CurrentDurationSeconds = result.DurationSeconds;

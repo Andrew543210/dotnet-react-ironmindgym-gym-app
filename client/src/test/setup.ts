@@ -1,7 +1,7 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup, configure } from '@testing-library/react';
 import { afterEach, beforeEach, vi } from 'vitest';
-import { forgetCsrfToken } from '../api/client';
+import { actAs } from '../api/client';
 import { setLanguage } from '../i18n/language';
 import { unmocked } from './harness';
 
@@ -18,7 +18,7 @@ afterEach((context) => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
-  forgetCsrfToken();
+  actAs(null);
   setLanguage('en');
   localStorage.clear();
   // A request no test route answers is a mistake in the test, not a 404 the page should handle.

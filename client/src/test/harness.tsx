@@ -42,11 +42,11 @@ function isLater(reply: Reply): reply is Later {
 export const unmocked: string[] = [];
 
 // A plain value answers 200 with JSON, null 204, and a function may answer later; a request without a route
-// gets a 404 and fails the test once it ends.
+// gets a 404 and fails the test once it ends. The token is the athlete's, unless the test routes it.
 export function mockApi(routes: Record<string, Reply>) {
   const calls: ApiCall[] = [];
   vi.stubGlobal('fetch', vi.fn(async (url: string, init: RequestInit = {}) => {
-    if (url === '/api/session/csrf') return respond(200, { token: 'token' });
+    if (url === '/api/session/csrf' && !(`GET ${url}` in routes)) return respond(200, { token: 'token', userId: athlete.id });
     const method = init.method ?? 'GET';
     const body = typeof init.body === 'string' ? JSON.parse(init.body) as unknown : undefined;
     calls.push({ method, url, body, headers: (init.headers ?? {}) as Record<string, string> });

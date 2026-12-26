@@ -49,13 +49,17 @@ interface ProblemDetails {
 const KEEPALIVE_LIMIT_BYTES = 64 * 1024;
 
 let csrfToken: string | null = null;
+// The athlete whose pages this tab shows, null for a visitor.
+let account: number | null = null;
 let onSessionEnded: (() => void) | null = null;
 
 export function whenSessionEnds(handler: () => void) {
   onSessionEnded = handler;
 }
 
-export function forgetCsrfToken() {
+// A token belongs to one account, so another account starts without one.
+export function actAs(userId: number | null) {
+  account = userId;
   csrfToken = null;
 }
 
@@ -82,10 +86,7 @@ export async function request<T>(method: Method, url: string, body?: unknown, op
       response = await send(method, url, body, csrfToken, options);
     }
   }
-  if (response.status === 401) {
-    onSessionEnded?.();
-    throw new ApiError(401, { key: 'errors.sessionEnded' });
-  }
+  if (response.status === 401) endSession();
   if (!response.ok) throw await toApiError(response);
   if (response.status === 204) return undefined as T;
   return (await response.json()) as T;
@@ -104,10 +105,18 @@ export function errorMessages(error: unknown): string[] {
   return [translateText({ key: 'errors.generic' })];
 }
 
+function endSession(): never {
+  onSessionEnded?.();
+  throw new ApiError(401, { key: 'errors.sessionEnded' });
+}
+
 async function fetchCsrfToken(): Promise<string> {
   const response = await send('GET', '/api/session/csrf');
   if (!response.ok) throw await toApiError(response);
-  return ((await response.json()) as { token: string }).token;
+  const { token, userId } = (await response.json()) as { token: string; userId: number | null };
+  // Tabs share the cookie: after another tab signed in as somebody else, a change made here would land in their account.
+  if (account !== null && userId !== account) endSession();
+  return token;
 }
 
 async function send(method: Method, url: string, body?: unknown, token?: string, options: RequestOptions = {}): Promise<Response> {

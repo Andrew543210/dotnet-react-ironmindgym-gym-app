@@ -117,6 +117,17 @@ public class SessionApiTests
     }
 
     [Fact]
+    public async Task TheCsrfTokenNamesTheAccountItIsFor()
+    {
+        using var app = new TestApplication();
+        using var api = app.Api();
+
+        Assert.Null((await api.Get<CsrfTokenResponse>("/api/session/csrf")).UserId);
+        await api.Register();
+        Assert.Equal(app.UserId("athlete"), (await api.Get<CsrfTokenResponse>("/api/session/csrf")).UserId);
+    }
+
+    [Fact]
     public async Task PlainHttpOnThisComputerGetsASecureTokenToo()
     {
         using var app = new TestApplication();

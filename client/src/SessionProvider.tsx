@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { api, ApiError, forgetCsrfToken, whenSessionEnds } from './api/client';
+import { actAs, api, ApiError, whenSessionEnds } from './api/client';
 import type { Session } from './api/types/session';
 import { currentLanguage, setLanguage } from './i18n/language';
 import { draftStore } from './pages/workouts/draftStore';
@@ -18,13 +18,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     whenSessionEnds(() => {
-      forgetCsrfToken();
+      actAs(null);
       setState({ loaded: true, session: null, endedBy: 'expired' });
     });
     let active = true;
     api.get<Session | undefined>('/api/session').then(
       (session) => {
         if (!active) return;
+        actAs(session?.id ?? null);
         adoptLanguage(session);
         setState({ loaded: true, session: session ?? null, endedBy: null });
       },
@@ -42,13 +43,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<SessionContextValue>(() => {
     const signedOut = (reason: SessionEnd) => {
-      forgetCsrfToken();
+      actAs(null);
       setState({ loaded: true, session: null, endedBy: reason });
     };
     return {
       ...state,
       signedIn(session) {
-        forgetCsrfToken();
+        actAs(session.id);
         adoptLanguage(session);
         setState({ loaded: true, session, endedBy: null });
       },

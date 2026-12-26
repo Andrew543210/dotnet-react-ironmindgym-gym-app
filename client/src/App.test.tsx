@@ -71,6 +71,22 @@ describe('app', () => {
     expect(screen.getByRole('heading', { name: 'Welcome back' })).toBeInTheDocument();
   });
 
+  it('sends no change into the account another tab has signed in to', async () => {
+    const calls = mockApi({
+      'GET /api/session': athlete,
+      'GET /api/goals': [],
+      'GET /api/session/csrf': { token: 'token', userId: athlete.id + 1 },
+    });
+    open('/goals');
+    const user = userEvent.setup();
+
+    await user.type(await screen.findByLabelText('What are you working toward?'), 'Bench 100 kg');
+    await user.click(screen.getByRole('button', { name: 'Add goal' }));
+
+    expect(await screen.findByText('Your session has ended. Sign in again.')).toBeInTheDocument();
+    expect(calls.some((c) => c.method === 'POST')).toBe(false);
+  });
+
   it('signs out from the top bar and opens the extra sections on a phone', async () => {
     mockApi({ 'GET /api/session': athlete, 'GET /api/dashboard': overview, 'POST /api/session/logout': null });
     const user = await openOverview();

@@ -41,6 +41,6 @@ public sealed record RegisterRequest
     public string? TimeZone { get; init; }
 }
 
-public sealed record CsrfTokenResponse(string Token);
+public sealed record CsrfTokenResponse(string Token, int? UserId);
 
 public sealed record SessionResponse(int Id, string Username, string Email, string TimeZone, bool SetupComplete, Language? Language);

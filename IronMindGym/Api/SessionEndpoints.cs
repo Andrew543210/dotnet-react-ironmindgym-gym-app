@@ -25,7 +25,9 @@ public static class SessionEndpoints
     private static async Task<Results<Ok<SessionResponse>, NoContent>> Current(ClaimsPrincipal user, AccountService accounts, CancellationToken cancellationToken) =>
         user.GetUserId() is int userId ? TypedResults.Ok(await accounts.DescribeAsync(userId, cancellationToken)) : TypedResults.NoContent();
 
-    private static CsrfTokenResponse Csrf(IAntiforgery antiforgery, HttpContext context) => new(antiforgery.GetAndStoreTokens(context).RequestToken!);
+    // The page compares the account with the one it shows: another tab may have signed in as somebody else.
+    private static CsrfTokenResponse Csrf(IAntiforgery antiforgery, HttpContext context) =>
+        new(antiforgery.GetAndStoreTokens(context).RequestToken!, context.User.GetUserId());
 
     private static async Task<SessionResponse> Login(LoginRequest request, HttpContext context,
         AccountService accounts, TimeProvider clock, CancellationToken cancellationToken)

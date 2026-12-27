@@ -197,3 +197,7 @@ Restore into an empty database with `pg_restore`, and try the backup on a separa
 - [Research feed sources](docs/sources.md): the notes and their primary sources
 - [Deployment](docs/deployment.md): HTTPS with Docker Compose and Caddy, upgrades, backups
 - [Security](SECURITY.md): reporting a problem and the security model
+
+## License
+
+IronMind is available under the [MIT License](LICENSE). The list of common passwords comes from [SecLists](https://github.com/danielmiessler/SecLists), also under the MIT License.

@@ -2,8 +2,9 @@
 
 A personal training journal for strength work, cardio and timed holds, with progress, records, nutrition, goals and friends in one place. Built with an ASP.NET Core Minimal API, a React client and PostgreSQL, and shipped as one Docker image.
 
-![Build and test](https://github.com/Andrew543210/dotnet-react-ironmindgym-gym-app/actions/workflows/ci.yml/badge.svg)
+[![Build and test](https://github.com/Andrew543210/dotnet-react-ironmindgym-gym-app/actions/workflows/ci.yml/badge.svg)](https://github.com/Andrew543210/dotnet-react-ironmindgym-gym-app/actions/workflows/ci.yml)
 [![Quality gate](https://sonarcloud.io/api/project_badges/measure?project=Andrew543210_dotnet-react-ironmindgym-gym-app&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=Andrew543210_dotnet-react-ironmindgym-gym-app)
+[![Coverage](https://sonarcloud.io/api/project_badges/measure?project=Andrew543210_dotnet-react-ironmindgym-gym-app&metric=coverage)](https://sonarcloud.io/summary/new_code?id=Andrew543210_dotnet-react-ironmindgym-gym-app)
 
 ![IronMind overview](docs/images/desktop.jpg)
 
